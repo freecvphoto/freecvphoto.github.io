@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPA / CGPA Calculator | Free CV Photo</title><meta name="description" content="Bangladesh GPA and CGPA calculator.">
+<link rel="canonical" href="https://freecvphoto.github.io/gpa.html">
+<link rel="icon" href="favicon.svg" sizes="any"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>.bn-font{font-family:"Hind Siliguri","Noto Sans Bengali",sans-serif}.sheet{background:#fff;color:#1a1a1a;border:1px solid var(--border);border-radius:12px;padding:28px;white-space:pre-wrap;line-height:1.7;min-height:300px}.seg{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.seg button{border:1px solid var(--accent);background:transparent;color:inherit;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}@media print{header,footer,.no-print{display:none!important}.sheet{border:none}}</style>
+</head><body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="Tools"><a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="cover-letter.html">Cover Letter</a><a href="application.html">Application</a><a href="pdf-tools.html">PDF Tools</a><a href="checklist.html">Job Checklist</a></nav>
+<div class="header-tools"><button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button></div>
+</div></header>
+<main class="wrap" style="padding-bottom:40px">
+
+<h1>GPA / CGPA Calculator</h1>
+<div class="grid"><div class="card"><h2>CGPA (university)</h2>
+<p class="hint">Add each subject with credit hours and grade point (4.00 scale).</p>
+<div id="rows"></div>
+<p><button class="btn" id="addRow" type="button">+ Add subject</button>
+<button class="btn btn-primary" id="calcCgpa" type="button">Calculate CGPA</button></p>
+<p id="cgpaOut" style="font-size:1.15rem;font-weight:700"></p></div>
+<div class="card"><h2>SSC / HSC GPA (5.00 scale)</h2>
+<label>Grade points, separated by commas</label>
+<input type="text" id="points" placeholder="e.g. 5, 5, 4, 5, 3.5, 5">
+<p class="hint">A+ = 5.00, A = 4.00, A- = 3.50, B = 3.00, C = 2.00, D = 1.00, F = 0.00</p>
+<p><button class="btn btn-primary" id="calcGpa" type="button">Calculate GPA</button></p>
+<p id="gpaOut" style="font-size:1.15rem;font-weight:700"></p></div></div>
+<script>
+"use strict";var $=function(i){return document.getElementById(i);};
+function addRow(){var d=document.createElement('div');d.className='row';d.style.display='grid';
+ d.style.gridTemplateColumns='1fr 1fr auto';d.style.gap='8px';d.style.marginBottom='8px';
+ d.innerHTML='<input type="number" step="0.5" min="0" placeholder="Credit" class="cr">'+
+ '<input type="number" step="0.01" min="0" max="4" placeholder="Grade point" class="gp">'+
+ '<button type="button" class="btn">✕</button>';
+ d.querySelector('button').addEventListener('click',function(){d.remove();});
+ $('rows').appendChild(d);}
+addRow();addRow();addRow();
+$('addRow').addEventListener('click',addRow);
+$('calcCgpa').addEventListener('click',function(){var tc=0,tp=0;
+ document.querySelectorAll('#rows .row').forEach(function(r){var c=Number(r.querySelector('.cr').value),
+  g=Number(r.querySelector('.gp').value);if(c>0&&g>=0&&g<=4){tc+=c;tp+=c*g;}});
+ $('cgpaOut').textContent=tc?('CGPA: '+(tp/tc).toFixed(2)+'  (total credit: '+tc+')'):'Enter credit and grade point first.';});
+$('calcGpa').addEventListener('click',function(){var vals=$('points').value.split(',')
+ .map(function(x){return Number(x.trim());}).filter(function(x){return isFinite(x)&&x>=0&&x<=5;});
+ if(!vals.length){$('gpaOut').textContent='Enter grade points first.';return;}
+ var avg=vals.reduce(function(a,b){return a+b;},0)/vals.length;
+ $('gpaOut').textContent='GPA: '+avg.toFixed(2)+'  ('+vals.length+' subjects)';});
+</script></main><footer><div class="wrap"><nav><a href="index.html">Home</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
+<p>Free CV Photo — your data stays on your device.</p></div></footer>
+<script src="common.js"></script><script src="lang.js"></script></body></html>

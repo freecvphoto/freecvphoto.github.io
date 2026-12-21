@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cover Letter Maker | Free CV Photo</title><meta name="description" content="Make a cover letter in Bangla, English or International format, free.">
+<link rel="canonical" href="https://freecvphoto.github.io/cover-letter.html">
+<link rel="icon" href="favicon.svg" sizes="any"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>.bn-font{font-family:"Hind Siliguri","Noto Sans Bengali",sans-serif}.sheet{background:#fff;color:#1a1a1a;border:1px solid var(--border);border-radius:12px;padding:28px;white-space:pre-wrap;line-height:1.7;min-height:300px}.seg{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.seg button{border:1px solid var(--accent);background:transparent;color:inherit;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}@media print{header,footer,.no-print{display:none!important}.sheet{border:none}}</style>
+</head><body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="Tools"><a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="cover-letter.html">Cover Letter</a><a href="application.html">Application</a><a href="pdf-tools.html">PDF Tools</a><a href="checklist.html">Job Checklist</a></nav>
+<div class="header-tools"><button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button></div>
+</div></header>
+<main class="wrap" style="padding-bottom:40px">
+
+<h1>Cover Letter Maker</h1>
+<div class="seg" role="group" aria-label="Language">
+<button type="button" data-mode="bn" class="bn-font" aria-pressed="false">বাংলা</button>
+<button type="button" data-mode="en" aria-pressed="true">English</button>
+<button type="button" data-mode="intl" aria-pressed="false">International</button></div>
+<div class="grid"><div class="card">
+<label id="l-name">Your name</label><input type="text" id="name">
+<label id="l-addr">Your address</label><input type="text" id="addr">
+<label id="l-phone">Phone</label><input type="text" id="phone">
+<label id="l-email">Email</label><input type="email" id="email">
+<label id="l-recip">Recipient / Hiring Manager</label><input type="text" id="recip">
+<label id="l-company">Company / Organisation</label><input type="text" id="company">
+<label id="l-pos">Position</label><input type="text" id="pos">
+<label id="l-exp">Your experience / strengths (one line)</label><input type="text" id="exp">
+<p><button class="btn btn-primary" id="printBtn" type="button">🖨 Print / Save PDF</button></p>
+</div><div class="sheet" id="preview"></div></div>
+<script>
+"use strict";var mode='en';var $=function(i){return document.getElementById(i);};
+var L={bn:{name:'আপনার নাম',addr:'আপনার ঠিকানা',phone:'মোবাইল',email:'ইমেইল',recip:'প্রাপক / নিয়োগ কর্মকর্তা',company:'প্রতিষ্ঠান',pos:'পদের নাম',exp:'আপনার অভিজ্ঞতা / শক্তি (এক লাইনে)',print:'🖨 প্রিন্ট / PDF সেভ করুন'},
+en:{name:'Your name',addr:'Your address',phone:'Phone',email:'Email',recip:'Recipient / Hiring Manager',company:'Company / Organisation',pos:'Position',exp:'Your experience / strengths (one line)',print:'🖨 Print / Save PDF'}};
+L.intl=L.en;
+function today(){var d=new Date();return d.toLocaleDateString(mode==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'long',year:'numeric'});}
+function render(){
+ var n=$('name').value||(mode==='bn'?'আপনার নাম':'Your Name'),a=$('addr').value,p=$('phone').value,e=$('email').value,
+ r=$('recip').value,c=$('company').value,pos=$('pos').value||(mode==='bn'?'পদ':'the position'),x=$('exp').value;
+ var head=[n,a,p,e].filter(Boolean).join('\n');
+ if(mode==='bn'){$('preview').className='sheet bn-font';$('preview').textContent=head+'\n\n'+today()+'\n\n'+(r||'নিয়োগ কর্মকর্তা')+'\n'+c+'\n\nবিষয়: '+pos+' পদের জন্য আবেদন\n\nজনাব,\n\nআপনাদের প্রতিষ্ঠানে '+pos+' পদে আবেদন করতে পেরে আমি আনন্দিত। '+(x||'আমার শিক্ষা ও দক্ষতা এই পদের জন্য উপযুক্ত বলে আমি মনে করি।')+'\n\nআমি সততা ও নিষ্ঠার সঙ্গে কাজ করতে আগ্রহী এবং সাক্ষাৎকারে আমার যোগ্যতা প্রমাণের সুযোগ পেলে কৃতজ্ঞ থাকব।\n\nধন্যবাদান্তে,\n'+n;}
+ else{$('preview').className='sheet';$('preview').textContent=head+'\n\n'+today()+'\n\n'+(r||'Hiring Manager')+'\n'+c+'\n\nSubject: Application for the position of '+pos+'\n\nDear '+(r||'Hiring Manager')+',\n\nI am pleased to apply for the position of '+pos+(c?' at '+c:'')+'. '+(x||'My education and skills make me a suitable candidate for this role.')+'\n\nI would welcome the opportunity to discuss my qualifications in an interview. Thank you for your time and consideration.\n\nSincerely,\n'+n;}
+}
+document.querySelectorAll('[data-mode]').forEach(function(b){b.addEventListener('click',function(){mode=b.dataset.mode;
+ document.querySelectorAll('[data-mode]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+ document.documentElement.lang=mode==='bn'?'bn':'en';
+ ['name','addr','phone','email','recip','company','pos','exp'].forEach(function(k){$('l-'+k).textContent=L[mode][k];});
+ $('printBtn').textContent=L[mode].print;render();});});
+['name','addr','phone','email','recip','company','pos','exp'].forEach(function(k){$(k).addEventListener('input',render);});
+$('printBtn').addEventListener('click',function(){window.print();});render();
+</script></main><footer><div class="wrap"><nav><a href="index.html">Home</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
+<p>Free CV Photo — your data stays on your device.</p></div></footer>
+<script src="common.js"></script><script src="lang.js"></script></body></html>

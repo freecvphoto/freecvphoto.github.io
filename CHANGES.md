@@ -74,3 +74,11 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 - English মোডে সাইটের বসানো বাংলা নেই। বক্স বদলালে লেখা তথ্য ও ছবি হারায় না; জেলা/উপজেলা/বোর্ড ইত্যাদি অন্য ভাষার নামে ঠিকমতো বদলে যায়। ভেতর থেকে ধরন বদলানো/শুরুর বক্সে ফেরা যায়।
 - Classic look: শুরুর তিনটি বক্স ও CV Maker পেজ সাইটের আগের সহজ-পরিচ্ছন্ন (classic) ডিজাইনের সঙ্গে মিলিয়ে করা হয়েছে — সাদা কার্ড, সবুজ accent, কোনো ঝলমলে redesign নয়। সব ফিচার আগের মতোই আছে।
 - Header-এ pin করা live ঘড়ি: বাংলাদেশের বর্তমান তারিখ ও সময় প্রতি সেকেন্ডে আপডেট হয়; বাংলা UI-তে বাংলা সংখ্যা/লেবেল, English/International-এ ইংরেজি। Classic ছোট pill ডিজাইন, মোবাইলে content ঢাকে না।
+
+## নতুন টুল (2026-12-22, QR code ছাড়া)
+- Cover Letter Maker (বাংলা/English/International), Job Application Letter (বাংলা/English আবেদনপত্র)।
+- Formal Dress Photo: ছবিতে কোট-টাই overlay, রঙ/মাপ/অবস্থান হাতে ঠিক করা যায়, preview দেখে download।
+- NID/Document Resize: crop/zoom, NID/A4/pixel preset, KB target।
+- PDF Tools: ছবি→PDF, PDF→ছবি, PDF compress (সব ডিভাইসে; compress-এ লেখা ছবি হয়ে যায় বলে জানানো হয়, বড় PDF-এ ধীর হতে পারে)।
+- Age Calculator (বয়স + চাকরির বয়সসীমা যাচাই), GPA/CGPA Calculator (বাংলাদেশের গ্রেডিং)।
+- Homepage-এ WhatsApp/Facebook share বোতাম; dark mode classic look রেখেই আছে। QR code যোগ করা হয়নি।

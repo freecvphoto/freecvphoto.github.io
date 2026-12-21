@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Tools | Free CV Photo</title><meta name="description" content="Images to PDF, PDF to image and PDF compress, on your device.">
+<link rel="canonical" href="https://freecvphoto.github.io/pdf-tools.html">
+<link rel="icon" href="favicon.svg" sizes="any"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>.bn-font{font-family:"Hind Siliguri","Noto Sans Bengali",sans-serif}.sheet{background:#fff;color:#1a1a1a;border:1px solid var(--border);border-radius:12px;padding:28px;white-space:pre-wrap;line-height:1.7;min-height:300px}.seg{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.seg button{border:1px solid var(--accent);background:transparent;color:inherit;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}@media print{header,footer,.no-print{display:none!important}.sheet{border:none}}</style>
+</head><body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="Tools"><a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="cover-letter.html">Cover Letter</a><a href="application.html">Application</a><a href="pdf-tools.html">PDF Tools</a><a href="checklist.html">Job Checklist</a></nav>
+<div class="header-tools"><button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button></div>
+</div></header>
+<main class="wrap" style="padding-bottom:40px">
+
+<h1>PDF Tools</h1>
+<p>Everything runs on your device; files are not uploaded. Large PDFs may be slow on small phones.</p>
+<div class="grid">
+<div class="card"><h2>Images to PDF</h2>
+<label>Choose images</label><input type="file" id="imgs" accept="image/*" multiple>
+<p><button class="btn btn-primary" id="imgPdf" type="button">Make PDF</button></p><p class="hint" id="s1"></p></div>
+<div class="card"><h2>PDF to Image / Compress PDF</h2>
+<label>Choose PDF</label><input type="file" id="pdf" accept="application/pdf">
+<label>Quality</label><select id="quality"><option value="1.2">Smaller file</option><option value="1.8" selected>Balanced</option><option value="2.5">Sharper</option></select>
+<p><button class="btn" id="pdfImg" type="button">PDF pages to images</button>
+<button class="btn btn-primary" id="pdfComp" type="button">Compress PDF</button></p>
+<p class="hint" id="s2"></p><div id="pages"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+"use strict";var $=function(i){return document.getElementById(i);};
+function download(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();}
+function jpegBytes(canvas,q){return new Promise(function(res){canvas.toBlob(function(b){b.arrayBuffer().then(function(buf){res(new Uint8Array(buf));});},'image/jpeg',q);});}
+function buildPdf(pages){/* pages: {bytes,w,h} jpeg, A4-ish points scaled to image */
+ var enc=new TextEncoder();var chunks=[];var offsets=[];var pos=0;
+ function push(data){var b=typeof data==='string'?enc.encode(data):data;chunks.push(b);pos+=b.length;}
+ function obj(n,body){offsets[n]=pos;push(n+' 0 obj\n');if(typeof body==='function')body();else push(body);push('\nendobj\n');}
+ push('%PDF-1.4\n');
+ var kids=pages.map(function(_,i){return (4+i*3)+' 0 R';}).join(' ');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ obj(2,'<< /Type /Pages /Kids ['+kids+'] /Count '+pages.length+' >>');
+ obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ pages.forEach(function(pg,i){var pageN=4+i*3,contN=5+i*3,imgN=6+i*3;
+  var W=595,H=Math.round(595*pg.h/pg.w);if(H>842){H=842;W=Math.round(842*pg.w/pg.h);}
+  obj(pageN,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Contents '+contN+' 0 R /Resources << /XObject << /Im'+i+' '+imgN+' 0 R >> >> >>');
+  var stream='q '+W+' 0 0 '+H+' 0 0 cm /Im'+i+' Do Q';
+  obj(contN,function(){push('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');});
+  obj(imgN,function(){push('<< /Type /XObject /Subtype /Image /Width '+pg.w+' /Height '+pg.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+pg.bytes.length+' >>\nstream\n');push(pg.bytes);push('\nendstream');});
+ });
+ var xref=pos;var total=4+pages.length*3;
+ push('xref\n0 '+total+'\n0000000000 65535 f \n');
+ for(var n=1;n<total;n++)push(String(offsets[n]).padStart(10,'0')+' 00000 n \n');
+ push('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+ return new Blob(chunks,{type:'application/pdf'});}
+$('imgPdf').addEventListener('click',function(){var files=Array.from($('imgs').files);
+ if(!files.length){$('s1').textContent='Choose at least one image.';return;}
+ $('s1').textContent='Making PDF…';
+ Promise.all(files.map(function(f){return new Promise(function(res){var u=URL.createObjectURL(f);var i=new Image();
+  i.onload=function(){var c=document.createElement('canvas');var sc=Math.min(1,1600/Math.max(i.width,i.height));
+   c.width=Math.round(i.width*sc);c.height=Math.round(i.height*sc);
+   var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+   URL.revokeObjectURL(u);jpegBytes(c,0.88).then(function(b){res({bytes:b,w:c.width,h:c.height});});};
+  i.src=u;});})).then(function(pages){download(buildPdf(pages),'images.pdf');$('s1').textContent='PDF ready ✓';});});
+function loadPdf(){var f=$('pdf').files[0];if(!f){$('s2').textContent='Choose a PDF first.';return Promise.reject();}
+ if(!window.pdfjsLib){$('s2').textContent='PDF engine could not load. Check your internet and try again.';return Promise.reject();}
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ return f.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise;});}
+function renderPages(doc){var scale=Number($('quality').value);var out=[];
+ function next(n){if(n>doc.numPages)return Promise.resolve(out);
+  return doc.getPage(n).then(function(pg){var vp=pg.getViewport({scale:scale});
+   var c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+   return pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(function(){out.push(c);return next(n+1);});});}
+ return next(1);}
+$('pdfImg').addEventListener('click',function(){$('s2').textContent='Reading PDF…';
+ loadPdf().then(renderPages).then(function(canvases){$('pages').textContent='';
+  canvases.forEach(function(c,i){var p=document.createElement('p');
+   var b=document.createElement('button');b.className='btn';b.textContent='Download page '+(i+1)+' as JPG';
+   b.addEventListener('click',function(){c.toBlob(function(bl){download(bl,'page-'+(i+1)+'.jpg');},'image/jpeg',0.9);});
+   p.appendChild(b);$('pages').appendChild(p);});
+  $('s2').textContent=canvases.length+' page(s) ready ✓';}).catch(function(){});});
+$('pdfComp').addEventListener('click',function(){$('s2').textContent='Compressing…';
+ loadPdf().then(renderPages).then(function(canvases){
+  return Promise.all(canvases.map(function(c){return jpegBytes(c,0.72).then(function(b){return{bytes:b,w:c.width,h:c.height};});}));
+ }).then(function(pages){var blob=buildPdf(pages);download(blob,'compressed.pdf');
+  $('s2').textContent='Compressed PDF ready: '+Math.round(blob.size/1024)+' KB ✓ Note: text becomes image, so it cannot be selected.';
+ }).catch(function(){});});
+</script></main><footer><div class="wrap"><nav><a href="index.html">Home</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
+<p>Free CV Photo — your data stays on your device.</p></div></footer>
+<script src="common.js"></script><script src="lang.js"></script></body></html>

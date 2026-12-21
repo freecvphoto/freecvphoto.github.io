@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Application Letter | Free CV Photo</title><meta name="description" content="Write a formal job application letter in Bangla or English.">
+<link rel="canonical" href="https://freecvphoto.github.io/application.html">
+<link rel="icon" href="favicon.svg" sizes="any"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>.bn-font{font-family:"Hind Siliguri","Noto Sans Bengali",sans-serif}.sheet{background:#fff;color:#1a1a1a;border:1px solid var(--border);border-radius:12px;padding:28px;white-space:pre-wrap;line-height:1.7;min-height:300px}.seg{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.seg button{border:1px solid var(--accent);background:transparent;color:inherit;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}@media print{header,footer,.no-print{display:none!important}.sheet{border:none}}</style>
+</head><body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="Tools"><a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="cover-letter.html">Cover Letter</a><a href="application.html">Application</a><a href="pdf-tools.html">PDF Tools</a><a href="checklist.html">Job Checklist</a></nav>
+<div class="header-tools"><button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button></div>
+</div></header>
+<main class="wrap" style="padding-bottom:40px">
+
+<h1>Job Application Letter <span class="bn">/ চাকরির আবেদনপত্র</span></h1>
+<div class="seg" role="group" aria-label="Language">
+<button type="button" data-mode="bn" class="bn-font" aria-pressed="true">বাংলা আবেদনপত্র</button>
+<button type="button" data-mode="en" aria-pressed="false">English Application</button></div>
+<div class="grid"><div class="card">
+<label id="l-to">To (authority)</label><input type="text" id="to">
+<label id="l-org">Office / Organisation</label><input type="text" id="org">
+<label id="l-subject">Subject / Post</label><input type="text" id="subject">
+<label id="l-name">Your name</label><input type="text" id="name">
+<label id="l-addr">Your address</label><input type="text" id="addr">
+<label id="l-phone">Phone</label><input type="text" id="phone">
+<label id="l-edu">Education (one line)</label><input type="text" id="edu">
+<p><button class="btn btn-primary" id="printBtn" type="button">🖨 Print / Save PDF</button></p>
+</div><div class="sheet bn-font" id="preview"></div></div>
+<script>
+"use strict";var mode='bn';var $=function(i){return document.getElementById(i);};
+var L={bn:{to:'বরাবর (কর্তৃপক্ষ)',org:'অফিস / প্রতিষ্ঠান',subject:'বিষয় / পদের নাম',name:'আপনার নাম',addr:'আপনার ঠিকানা',phone:'মোবাইল',edu:'শিক্ষাগত যোগ্যতা (এক লাইনে)',print:'🖨 প্রিন্ট / PDF সেভ করুন'},
+en:{to:'To (authority)',org:'Office / Organisation',subject:'Subject / Post',name:'Your name',addr:'Your address',phone:'Phone',edu:'Education (one line)',print:'🖨 Print / Save PDF'}};
+function today(){return new Date().toLocaleDateString(mode==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'long',year:'numeric'});}
+function render(){var to=$('to').value,org=$('org').value,sub=$('subject').value,n=$('name').value,a=$('addr').value,p=$('phone').value,ed=$('edu').value;
+ if(mode==='bn'){$('preview').className='sheet bn-font';$('preview').textContent='তারিখ: '+today()+'\n\nবরাবর,\n'+(to||'ব্যবস্থাপনা পরিচালক')+'\n'+org+'\n\nবিষয়: '+(sub||'চাকরির জন্য আবেদন')+'।\n\nজনাব,\n\nবিনীত নিবেদন এই যে, আমি আপনার প্রতিষ্ঠানে '+(sub||'উক্ত পদে')+' আবেদন করছি। '+(ed||'')+' আমার সিভি ও প্রয়োজনীয় কাগজপত্র এই আবেদনের সঙ্গে সংযুক্ত করা হলো।\n\nঅতএব, মহোদয়ের নিকট বিনীত প্রার্থনা, আমাকে উক্ত পদে নিয়োগ দান করে বাধিত করবেন।\n\nবিনীত নিবেদক,\n'+(n||'আপনার নাম')+'\n'+a+(p?'\nমোবাইল: '+p:'');}
+ else{$('preview').className='sheet';$('preview').textContent='Date: '+today()+'\n\nTo,\n'+(to||'The Managing Director')+'\n'+org+'\n\nSubject: Application for '+(sub||'a suitable post')+'.\n\nSir/Madam,\n\nWith due respect, I would like to apply for '+(sub||'the above post')+' in your organisation. '+(ed||'')+' My CV and necessary documents are attached with this application.\n\nI therefore request you to kindly consider my application and appoint me to the post.\n\nYours faithfully,\n'+(n||'Your Name')+'\n'+a+(p?'\nPhone: '+p:'');}}
+document.querySelectorAll('[data-mode]').forEach(function(b){b.addEventListener('click',function(){mode=b.dataset.mode;
+ document.querySelectorAll('[data-mode]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+ document.documentElement.lang=mode==='bn'?'bn':'en';
+ ['to','org','subject','name','addr','phone','edu'].forEach(function(k){$('l-'+k).textContent=L[mode][k];});
+ $('printBtn').textContent=L[mode].print;render();});});
+['to','org','subject','name','addr','phone','edu'].forEach(function(k){$(k).addEventListener('input',render);});
+$('printBtn').addEventListener('click',function(){window.print();});
+document.querySelector('[data-mode="bn"]').click();
+</script></main><footer><div class="wrap"><nav><a href="index.html">Home</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
+<p>Free CV Photo — your data stays on your device.</p></div></footer>
+<script src="common.js"></script><script src="lang.js"></script></body></html>

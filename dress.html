@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formal Dress Photo | Free CV Photo</title><meta name="description" content="Add a coat and tie overlay to your photo, adjustable.">
+<link rel="canonical" href="https://freecvphoto.github.io/dress.html">
+<link rel="icon" href="favicon.svg" sizes="any"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>.bn-font{font-family:"Hind Siliguri","Noto Sans Bengali",sans-serif}.sheet{background:#fff;color:#1a1a1a;border:1px solid var(--border);border-radius:12px;padding:28px;white-space:pre-wrap;line-height:1.7;min-height:300px}.seg{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.seg button{border:1px solid var(--accent);background:transparent;color:inherit;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}@media print{header,footer,.no-print{display:none!important}.sheet{border:none}}</style>
+</head><body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="Tools"><a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="cover-letter.html">Cover Letter</a><a href="application.html">Application</a><a href="pdf-tools.html">PDF Tools</a><a href="checklist.html">Job Checklist</a></nav>
+<div class="header-tools"><button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button></div>
+</div></header>
+<main class="wrap" style="padding-bottom:40px">
+
+<h1>Formal Dress Photo <span class="bn">/ কোট-টাই ছবি</span></h1>
+<p>Upload a clear front photo, then adjust the coat position and size so it sits naturally on the shoulders. <span class="bn">সামনের স্পষ্ট ছবি দিন, তারপর কোটের অবস্থান ও মাপ ঠিক করুন।</span></p>
+<div class="grid"><div class="card">
+<label>Photo / ছবি</label><input type="file" id="file" accept="image/*">
+<label>Coat colour / কোটের রঙ</label><select id="colour"><option value="#1f2a44">Navy</option><option value="#222222">Black</option><option value="#4b5563">Grey</option><option value="#3b2f2f">Brown</option></select>
+<label>Tie colour / টাইয়ের রঙ</label><select id="tie"><option value="#7f1d1d">Maroon</option><option value="#1d4ed8">Blue</option><option value="#111827">Black</option><option value="#065f46">Green</option></select>
+<label>Coat size / মাপ <span id="sizeVal">100%</span></label><input type="range" id="size" min="50" max="160" value="100">
+<label>Up / Down / উপর-নিচ <span id="yVal">62%</span></label><input type="range" id="y" min="30" max="90" value="62">
+<label>Left / Right / ডান-বাম <span id="xVal">50%</span></label><input type="range" id="x" min="20" max="80" value="50">
+<p><button class="btn btn-primary" id="dl" type="button">Download photo / ছবি ডাউনলোড</button></p>
+<p class="hint">Tip: a plain background and straight shoulders give the most natural result.</p>
+</div><div class="preview"><canvas id="cv" width="600" height="750" style="max-width:100%"></canvas></div></div>
+<script>
+"use strict";var $=function(i){return document.getElementById(i);};var img=null;
+function draw(){var c=$('cv'),ctx=c.getContext('2d');ctx.fillStyle='#eef2f7';ctx.fillRect(0,0,c.width,c.height);
+ if(img){var sc=Math.max(c.width/img.width,c.height/img.height);var w=img.width*sc,h=img.height*sc;
+  ctx.drawImage(img,(c.width-w)/2,0,w,h);}
+ var size=Number($('size').value)/100,cx=c.width*Number($('x').value)/100,top=c.height*Number($('y').value)/100;
+ var W=c.width*0.92*size,H=c.height*0.55*size,x0=cx-W/2;
+ ctx.fillStyle=$('colour').value;
+ ctx.beginPath();ctx.moveTo(x0,c.height);ctx.lineTo(x0,top+H*0.25);ctx.quadraticCurveTo(cx-W*0.28,top,cx-W*0.13,top+H*0.08);
+ ctx.lineTo(cx,top+H*0.55);ctx.lineTo(cx+W*0.13,top+H*0.08);ctx.quadraticCurveTo(cx+W*0.28,top,x0+W,top+H*0.25);
+ ctx.lineTo(x0+W,c.height);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(cx-W*0.13,top+H*0.08);ctx.lineTo(cx,top+H*0.55);ctx.lineTo(cx+W*0.13,top+H*0.08);
+ ctx.lineTo(cx+W*0.07,top);ctx.lineTo(cx-W*0.07,top);ctx.closePath();ctx.fill();
+ ctx.fillStyle=$('tie').value;var tw=W*0.045;
+ ctx.beginPath();ctx.moveTo(cx-tw,top+H*0.05);ctx.lineTo(cx+tw,top+H*0.05);ctx.lineTo(cx+tw*0.7,top+H*0.42);
+ ctx.lineTo(cx,top+H*0.52);ctx.lineTo(cx-tw*0.7,top+H*0.42);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(cx-tw*1.15,top);ctx.lineTo(cx+tw*1.15,top);ctx.lineTo(cx+tw,top+H*0.07);ctx.lineTo(cx-tw,top+H*0.07);ctx.closePath();ctx.fill();
+ $('sizeVal').textContent=$('size').value+'%';$('yVal').textContent=$('y').value+'%';$('xVal').textContent=$('x').value+'%';}
+$('file').addEventListener('change',function(){var f=$('file').files[0];if(!f)return;var u=URL.createObjectURL(f);
+ var i=new Image();i.onload=function(){img=i;URL.revokeObjectURL(u);draw();};i.src=u;});
+['colour','tie','size','y','x'].forEach(function(k){$(k).addEventListener('input',draw);});
+$('dl').addEventListener('click',function(){$('cv').toBlob(function(b){var a=document.createElement('a');
+ a.href=URL.createObjectURL(b);a.download='formal-dress-photo.jpg';a.click();},'image/jpeg',0.92);});
+draw();
+</script></main><footer><div class="wrap"><nav><a href="index.html">Home</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
+<p>Free CV Photo — your data stays on your device.</p></div></footer>
+<script src="common.js"></script><script src="lang.js"></script></body></html>
