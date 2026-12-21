@@ -317,8 +317,47 @@
     });
   };
 
+
+  /* ---- Pinned live Bangladesh clock in the header ---- */
+  FCP.initClock = function () {
+    var host = FCP.$('.header-tools') || FCP.$('header.site nav') || FCP.$('header nav') || FCP.$('header');
+    if (!host || document.getElementById('fcp-clock')) return;
+    var elx = document.createElement('span');
+    elx.id = 'fcp-clock';
+    elx.setAttribute('role', 'timer');
+    elx.style.cssText = 'display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#d7dde8);border-radius:999px;padding:5px 12px;font-size:.88rem;font-weight:650;white-space:nowrap;background:var(--card,#fff);color:var(--text,#172033)';
+    host.appendChild(elx);
+    var BN_D = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    var BN_M = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+    function bnNum(v) { return String(v).replace(/[0-9]/g, function (d) { return BN_D[Number(d)]; }); }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function tick() {
+      var now = new Date();
+      var parts = {};
+      try {
+        new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+          .formatToParts(now).forEach(function (p) { parts[p.type] = p.value; });
+      } catch (e) {
+        parts = { day: pad(now.getDate()), month: pad(now.getMonth() + 1), year: now.getFullYear(), hour: pad(now.getHours()), minute: pad(now.getMinutes()), second: pad(now.getSeconds()) };
+      }
+      var saved = null; try { saved = localStorage.getItem('fcp-lang'); } catch (e) {}
+      var isBn = document.documentElement.lang === 'bn' || saved === 'bn';
+      if (isBn) {
+        elx.textContent = '🕐 বাংলাদেশ সময়: ' + bnNum(Number(parts.day)) + ' ' + BN_M[Number(parts.month) - 1] + ' ' + bnNum(parts.year) + ', ' + bnNum(parts.hour) + ':' + bnNum(parts.minute) + ':' + bnNum(parts.second);
+        elx.setAttribute('aria-label', 'বাংলাদেশের বর্তমান সময়');
+      } else {
+        var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        elx.textContent = '🕐 Bangladesh time: ' + Number(parts.day) + ' ' + months[Number(parts.month) - 1] + ' ' + parts.year + ', ' + parts.hour + ':' + parts.minute + ':' + parts.second;
+        elx.setAttribute('aria-label', 'Current Bangladesh time');
+      }
+    }
+    tick();
+    setInterval(tick, 1000);
+  };
+
   document.addEventListener('DOMContentLoaded', function () {
     FCP.initTheme();
     FCP.markCurrentNav();
+    FCP.initClock();
   });
 })();

@@ -21,7 +21,7 @@
 :root{--accent:#0b6e4f}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;line-height:1.45}
-header.site,footer.site{padding:12px 16px}
+body{background:#f6f7fb;color:#172033}header.site{background:#fff;border-bottom:1px solid #d7dde8;padding:12px 16px;position:sticky;top:0;z-index:50}footer.site{background:#fff;border-top:1px solid #d7dde8;padding:16px;color:#526078}
 header.site nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 header.site nav a{color:inherit;text-decoration:none;font-weight:600}
 header.site nav a[aria-current]{text-decoration:underline}
@@ -31,7 +31,7 @@ main{max-width:1400px;margin:0 auto;padding:12px 16px 40px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}}
 .form-col{max-height:calc(100vh - 40px);overflow-y:auto;padding-right:6px}
 @media(max-width:900px){.form-col{max-height:none;overflow:visible}}
-fieldset{border:1px solid #8884;border-radius:10px;margin:0 0 16px;padding:14px}
+fieldset{border:1px solid #d7dde8;border-radius:12px;margin:0 0 16px;padding:14px;background:#fff}
 legend{font-weight:700;padding:0 6px}
 label{display:block;font-weight:600;margin:10px 0 4px}
 input,select,textarea{width:100%;padding:9px;border:1px solid #8888;border-radius:8px;font:inherit;background:transparent;color:inherit}
@@ -77,7 +77,7 @@ textarea{min-height:76px;resize:vertical}
 .sig{margin-top:34px;display:flex;justify-content:space-between;gap:20px;break-inside:avoid}
 .sig .line{border-top:1px solid #333;padding-top:4px;min-width:55mm;text-align:center}
 section.cv-sec{break-inside:avoid}
-.cv-lang-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px solid var(--accent);border-radius:12px;padding:12px 14px;margin:14px 0;background:#0b6e4f14}
+.cv-lang-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid #d7dde8;border-radius:12px;padding:12px 14px;margin:14px 0;background:#fff}
 .cv-lang-bar .seg{display:flex;border:1px solid var(--accent);border-radius:999px;overflow:hidden}
 .cv-lang-bar .seg button{border:0;background:transparent;color:inherit;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
 .cv-lang-bar .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
@@ -85,11 +85,10 @@ section.cv-sec{break-inside:avoid}
 #cvSheet.cv-bn h2{text-transform:none;letter-spacing:0}
 .bn-font{font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
 .chooser{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:18px 0}
-.chooser-card{border:2px solid var(--accent);border-radius:16px;padding:26px 20px;text-align:center;cursor:pointer;background:transparent;color:inherit;font:inherit;width:100%}
-.chooser-card:hover,.chooser-card:focus{outline:3px solid var(--accent);outline-offset:2px}
-.chooser-card .big{font-size:26px;font-weight:800;display:block;margin:8px 0}
-.chooser-card .flag{font-size:40px;display:block}
-.chooser-card .go{display:inline-block;margin-top:14px;background:var(--accent);color:#fff;border-radius:999px;padding:9px 22px;font-weight:700}
+.chooser-card{border:1px solid #d7dde8;border-top:4px solid var(--accent);border-radius:12px;padding:22px 20px;text-align:left;cursor:pointer;background:#fff;color:#172033;font:inherit;width:100%;box-shadow:0 4px 16px rgba(20,30,60,.06)}
+.chooser-card:hover,.chooser-card:focus{border-color:var(--accent);outline:none}
+.chooser-card .big{font-size:22px;font-weight:700;display:block;margin:0 0 8px;color:var(--accent)}
+.chooser-card .go{display:inline-block;margin-top:16px;background:var(--accent);color:#fff;border-radius:8px;padding:9px 20px;font-weight:700}
 /* Modern sidebar */
 #cvSheet.template-modern{padding:0;display:grid;grid-template-columns:68mm 1fr}
 #cvSheet.template-modern .side{background:var(--accent);color:#fff;padding:14mm 9mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -134,19 +133,16 @@ section.cv-sec{break-inside:avoid}
   <section id="cvChooser" aria-label="Choose CV type">
     <div class="chooser">
       <button type="button" class="chooser-card bn-font" id="chooseBn">
-        <span class="flag" aria-hidden="true">🇧🇩</span>
         <span class="big">বাংলা সিভি</span>
         <span>সম্পূর্ণ বাংলায় সিভি তৈরি করুন। বিভাগ, জেলা, উপজেলা — সব ক্লিক করে বসান।</span>
         <span class="go">শুরু করুন →</span>
       </button>
       <button type="button" class="chooser-card" id="chooseEn">
-        <span class="flag" aria-hidden="true">🇧🇩</span>
         <span class="big">English CV</span>
         <span>Make your CV fully in English, with Bangladesh division, district and upazila pickers.</span>
         <span class="go">Start →</span>
       </button>
       <button type="button" class="chooser-card" id="chooseIntl">
-        <span class="flag" aria-hidden="true">🌍</span>
         <span class="big">International CV</span>
         <span>For other countries: set your own country, city, phone code, date format and sections.</span>
         <span class="go">Start →</span>
@@ -159,7 +155,7 @@ section.cv-sec{break-inside:avoid}
     <div class="seg">
       <button type="button" id="cvLangBn" class="bn-font" aria-pressed="false">বাংলা সিভি</button>
       <button type="button" id="cvLangEn" aria-pressed="true">English CV</button>
-      <button type="button" id="cvLangIntl" aria-pressed="false">🌍 International</button>
+      <button type="button" id="cvLangIntl" aria-pressed="false">International</button>
     </div>
     <label class="check" style="margin:0" id="bnNumeralsWrap"><input type="checkbox" id="bnNumerals" checked> <span class="bn-font">বাংলা সংখ্যা (০১২৩)</span></label>
     <button type="button" class="btn secondary" id="backToChooser">Change CV type</button>
