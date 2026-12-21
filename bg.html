@@ -30,7 +30,7 @@
 
 <main class="wrap">
 <h1>🖼️ Background Remover <span class="bn">/ ব্যাকগ্রাউন্ড সরান</span></h1>
-<p>Your photo is processed on your device and never uploaded. The AI model downloads once, the first time.</p>
+<p>আপনার ছবি সঙ্গে সঙ্গে যোগ হবে। ব্যাকগ্রাউন্ড সরানো গেলে ভালো, না গেলেও আসল ছবি দিয়েই ডাউনলোড করা যাবে। ছবি কোথাও আপলোড হয় না। / Your photo is added instantly and never uploaded.</p>
 
 <div class="layout layout-2">
 <section class="card" aria-label="Controls">
@@ -41,6 +41,9 @@
 </div>
 <input type="file" id="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="sr-only" aria-label="Choose photo file">
 <p class="status" id="status" aria-live="polite"></p>
+<div class="btn-row hidden" id="retry-row">
+<button type="button" class="btn" id="retry-bg">🔄 আবার ব্যাকগ্রাউন্ড সরানোর চেষ্টা করুন / Retry background removal</button>
+</div>
 
 <div class="field">
 <label id="bg-label">Background colour / ব্যাকগ্রাউন্ডের রঙ</label>
@@ -100,7 +103,7 @@
 <script src="common.js"></script>
 <script src="lang.js"></script>
 <script src="feedback.js"></script>
-<script src="seg.js"></script>
+<script src="seg.js?v=3"></script>
 <script src="editor.js"></script>
 <script>
 (function () {
@@ -169,43 +172,60 @@
     if (state.editor) $('#brush-undo').disabled = !state.editor.canUndo();
   }
 
+  function showCanvas(canvas, origCanvas) {
+    state.cutout = canvas; state.orig = origCanvas;
+    work.width = canvas.width; work.height = canvas.height;
+    work.getContext('2d').drawImage(canvas, 0, 0);
+    if (state.editor) state.editor.destroy();
+    state.editor = FCP.createBrushEditor(preview, origCanvas, {
+      brushSize: Number($('#brush-size').value),
+      onChange: function () { syncFromPreview(); }
+    });
+    state.editor.setMode($('#brush-erase').getAttribute('aria-pressed') === 'true' ? 'erase' : 'restore');
+    render();
+  }
+  /* Photo-first: show the chosen photo immediately; removal is an
+     enhancement that can never leave the user with an empty preview. */
+  function tryRemoveBackground(myToken) {
+    if (!state.orig) return;
+    setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো হচ্ছে…');
+    FCP.removeBackground(state.orig, {
+      token: myToken,
+      isStale: function (t) { return t !== state.token; },
+      invert: $('#invert').checked
+    }).then(function (res) {
+      if (myToken !== state.token) return;
+      showCanvas(res.canvas, res.origCanvas);
+      if (res.status === 'ok') {
+        $('#retry-row').classList.add('hidden');
+        setStatus('হয়ে গেছে ✓ ব্যাকগ্রাউন্ড সরানো হয়েছে। / Done — background removed.');
+      } else {
+        $('#retry-row').classList.remove('hidden');
+        setStatus(res.warning, 'warn');
+      }
+    }).catch(function (err) {
+      if (err && err.code === 'STALE') return;
+      $('#retry-row').classList.remove('hidden');
+      setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো যায়নি, আসল ছবিটাই রাখা হয়েছে।', 'warn');
+    });
+  }
   function process(file) {
     var myToken = ++state.token;
     state.lastFile = file;
-    setStatus('Working…');
-    FCP.cutout(file, {
-      token: myToken,
-      isStale: function (t) { return t !== state.token; },
-      invert: $('#invert').checked,
-      onStatus: function (m) { if (myToken === state.token) setStatus(m); }
-    }).then(function (res) {
-      if (myToken !== state.token) return; // stale result discarded
-      state.cutout = res.canvas; state.orig = res.origCanvas;
-      work.width = res.canvas.width; work.height = res.canvas.height;
-      work.getContext('2d').drawImage(res.canvas, 0, 0);
-      if (state.editor) state.editor.destroy();
-      // Brush edits the working canvas; preview re-renders on change.
-      // Pointer mapping uses preview rect but canvas coords match (same size).
-      state.editor = FCP.createBrushEditor(preview, res.origCanvas, {
-        brushSize: Number($('#brush-size').value),
-        onChange: function () {
-          // Preview currently shows background+enhance; sync brush result back:
-          // erase/restore on preview is approximated by copying alpha from preview
-          // only when background is transparent; otherwise re-derive below.
-          syncFromPreview();
-        }
-      });
-      state.editor.setMode($('#brush-erase').getAttribute('aria-pressed') === 'true' ? 'erase' : 'restore');
-      render();
-      if (res.warning) setStatus(res.warning, 'warn');
-      else setStatus('Done ✓ Person coverage ' + Math.round(res.coverage * 100) + '%.');
+    $('#retry-row').classList.add('hidden');
+    FCP.loadPhotoCanvas(file).then(function (loaded) {
+      if (myToken !== state.token) return;
+      showCanvas(loaded.canvas, loaded.canvas); // usable right away
+      tryRemoveBackground(myToken);
     }).catch(function (err) {
-      if (err && err.code === 'STALE') return;
-      // Previous result (if any) stays on screen.
-      setStatus((err && err.message) || 'Something went wrong. Your previous result is unchanged.', 'error');
-      FCP.toast('Background removal failed — previous result kept.');
+      if (myToken !== state.token) return;
+      setStatus((err && err.message) || 'ছবিটি পড়া যায়নি। অন্য ছবি দিন।', 'error');
     });
   }
+  $('#retry-bg').addEventListener('click', function () {
+    if (state.orig) tryRemoveBackground(state.token);
+    else if (state.lastFile) process(state.lastFile);
+  });
 
   /* Brush operates on the preview canvas. To keep edits in the working
      canvas, we re-apply: pixels erased on preview (alpha 0 over checker)
@@ -268,7 +288,8 @@
     render();
   });
   $('#invert').addEventListener('change', function () {
-    if (state.lastFile) process(state.lastFile);
+    if (state.orig) tryRemoveBackground(state.token);
+    else if (state.lastFile) process(state.lastFile);
   });
 
   function setBrush(mode) {

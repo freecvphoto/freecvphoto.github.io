@@ -30,7 +30,7 @@
 
 <main class="wrap">
 <h1>🪪 Passport Photo <span class="bn">/ পাসপোর্ট ছবি</span></h1>
-<p>Background is removed automatically and replaced with your chosen colour. Your photo is never uploaded; the AI model downloads once, the first time.</p>
+<p>আপনার ছবি সঙ্গে সঙ্গে যোগ হবে। ব্যাকগ্রাউন্ড সরানো গেলে পছন্দের রঙ বসবে, না গেলেও আসল ছবি দিয়েই সব কাজ করা যাবে। ছবি কোথাও আপলোড হয় না। / Your photo is added instantly and never uploaded.</p>
 <div class="notice warn"><strong>🇧🇩 Bangladesh job forms:</strong> a common example requirement is a 300×300 px photo under 100 KB — but this varies. <strong>Always check your job circular</strong> for the exact size and KB limit, and use the <a href="resize.html">Photo Resize</a> tool if a specific pixel/KB size is required.</div>
 
 <div class="layout layout-2">
@@ -42,6 +42,9 @@
 </div>
 <input type="file" id="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="sr-only" aria-label="Choose photo file">
 <p class="status" id="status" aria-live="polite"></p>
+<div class="btn-row hidden" id="retry-row">
+<button type="button" class="btn" id="retry-bg">🔄 আবার ব্যাকগ্রাউন্ড সরানোর চেষ্টা করুন / Retry background removal</button>
+</div>
 <p class="status warn hidden" id="lowres" role="alert"></p>
 
 <div class="field">
@@ -124,7 +127,7 @@
 <script src="common.js"></script>
 <script src="lang.js"></script>
 <script src="feedback.js"></script>
-<script src="seg.js"></script>
+<script src="seg.js?v=3"></script>
 <script src="editor.js"></script>
 <script>
 (function () {
@@ -134,7 +137,7 @@
   var fileInput = $('#file'), dropzone = $('#dropzone'), status = $('#status');
   var preview = $('#preview'), sheetPreview = $('#sheet-preview');
   var state = {
-    token: 0, cutout: null, bg: '#ffffff',
+    token: 0, cutout: null, orig: null, lastFile: null, bg: '#ffffff',
     enhance: { brightness: 100, contrast: 100, saturation: 100, sharpness: 0 }
   };
 
@@ -289,25 +292,50 @@
     return { single: single, sheet: sheet };
   }
 
-  function process(file) {
-    var myToken = ++state.token;
-    setStatus('Working…');
-    FCP.cutout(file, {
+  /* Photo-first: the chosen photo is shown and usable immediately.
+     Background removal then runs as an enhancement only. */
+  function tryRemoveBackground(myToken) {
+    if (!state.orig) return;
+    setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো হচ্ছে…');
+    FCP.removeBackground(state.orig, {
       token: myToken,
-      isStale: function (t) { return t !== state.token; },
-      onStatus: function (m) { if (myToken === state.token) setStatus(m); }
+      isStale: function (t) { return t !== state.token; }
     }).then(function (res) {
       if (myToken !== state.token) return;
       state.cutout = res.canvas;
       render();
-      if (res.warning) setStatus(res.warning, 'warn');
-      else setStatus('Done ✓ Drag the photo or use Zoom / X / Y to position it.');
+      if (res.status === 'ok') {
+        $('#retry-row').classList.add('hidden');
+        setStatus('হয়ে গেছে ✓ ছবিটা টেনে বা Zoom / X / Y দিয়ে ঠিক জায়গায় বসান। / Done — drag or use Zoom / X / Y.');
+      } else {
+        $('#retry-row').classList.remove('hidden');
+        setStatus(res.warning, 'warn');
+      }
     }).catch(function (err) {
       if (err && err.code === 'STALE') return;
-      setStatus(((err && err.message) || 'Something went wrong.') + ' Your previous result is unchanged.', 'error');
-      FCP.toast('Could not process that photo — previous result kept.');
+      $('#retry-row').classList.remove('hidden');
+      setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো যায়নি, আসল ছবিটাই রাখা হয়েছে।', 'warn');
     });
   }
+  function process(file) {
+    var myToken = ++state.token;
+    state.lastFile = file;
+    $('#retry-row').classList.add('hidden');
+    FCP.loadPhotoCanvas(file).then(function (loaded) {
+      if (myToken !== state.token) return;
+      state.orig = loaded.canvas;
+      state.cutout = loaded.canvas; // usable right away, whatever happens next
+      render();
+      tryRemoveBackground(myToken);
+    }).catch(function (err) {
+      if (myToken !== state.token) return;
+      setStatus((err && err.message) || 'ছবিটি পড়া যায়নি। অন্য ছবি দিন।', 'error');
+    });
+  }
+  $('#retry-bg').addEventListener('click', function () {
+    if (state.orig) tryRemoveBackground(state.token);
+    else if (state.lastFile) process(state.lastFile);
+  });
   function handleFile(file) {
     try { FCP.validateImageFile(file); }
     catch (e) { setStatus(e.message, 'error'); return; }
