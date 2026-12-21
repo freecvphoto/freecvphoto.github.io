@@ -82,3 +82,8 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 - PDF Tools: ছবি→PDF, PDF→ছবি, PDF compress (সব ডিভাইসে; compress-এ লেখা ছবি হয়ে যায় বলে জানানো হয়, বড় PDF-এ ধীর হতে পারে)।
 - Age Calculator (বয়স + চাকরির বয়সসীমা যাচাই), GPA/CGPA Calculator (বাংলাদেশের গ্রেডিং)।
 - Homepage-এ WhatsApp/Facebook share বোতাম; dark mode classic look রেখেই আছে। QR code যোগ করা হয়নি।
+
+## 2026-12-22 — Owner-only view counter
+- Silent anonymous page-view counting (Abacus), once per page per session; nothing shown publicly.
+- Private unlinked stats.html (noindex, owner PIN) shows total + per-tool counts.
+- Privacy page discloses the counter.

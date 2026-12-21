@@ -355,9 +355,34 @@
     setInterval(tick, 1000);
   };
 
+
+  /* ---- Silent anonymous view counter (owner-only stats page) ----
+     Counts page views via Abacus (abacus.jasoncameron.dev): only the page
+     name is sent; no cookies, no photo/CV data, nothing shown to visitors.
+     Once per page per browser session to avoid reload spam. */
+  FCP.initCounter = function () {
+    try {
+      var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      if (page === 'stats.html') return; // owner's stats page is not counted
+      var key = 'page-' + page.replace(/\.html$/, '').replace(/[^a-z0-9-]/g, '-') ;
+      if (key === 'page-') key = 'page-index';
+      var seenKey = 'fcp-counted-' + key;
+      try {
+        if (sessionStorage.getItem(seenKey)) return;
+        sessionStorage.setItem(seenKey, '1');
+      } catch (e) { /* sessionStorage unavailable: count anyway */ }
+      var NS = 'freecvphoto-bd-7k4m9';
+      ['total-visits', key].forEach(function (name) {
+        fetch('https://abacus.jasoncameron.dev/hit/' + NS + '/' + name, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer' })
+          .catch(function () { /* silent: never bother visitors */ });
+      });
+    } catch (e) { /* silent */ }
+  };
+
   document.addEventListener('DOMContentLoaded', function () {
     FCP.initTheme();
     FCP.markCurrentNav();
     FCP.initClock();
+    FCP.initCounter();
   });
 })();
