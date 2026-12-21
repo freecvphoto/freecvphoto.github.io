@@ -91,3 +91,7 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 ## Formal Dress realistic suit (2026-12-22)
 - Cartoon coat/tie shapes replaced with photographic suit templates (navy/maroon tie, black/blue tie, grey/black tie) with real lapels, collar, tie knot, fabric texture and shadows.
 - Body fitting: drag to position, size, shoulder width, neck width (collar warp), tilt and light-match controls; contact/chin shadows; passport-size download.
+
+## Formal Dress automatic fit + variety (2026-12-22)
+- On-device landmark detection (MediaPipe Pose) automatically fits coat/tie to neck, shoulders, width and tilt; photo shows immediately, fitting happens quietly, manual sliders/drag remain, re-fit button included. No photo is uploaded.
+- Coat choices: navy, black, charcoal, grey, brown, light coat. Tie choices separately: maroon, blue, black, green, striped, dotted, no tie. Photographic fabric shading/texture preserved in every variant.
