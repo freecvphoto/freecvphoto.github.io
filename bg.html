@@ -3,51 +3,321 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free Photo Background Remover</title>
-<meta name="description" content="Remove the background from a photo for free and add a new color. Your photo stays on your device.">
-<link rel="stylesheet" href="style.css">
+<title>Background Remover — Free, No Upload | ব্যাকগ্রাউন্ড রিমুভার — Free CV Photo</title>
+<meta name="description" content="Remove a photo background free in your browser. White, blue, custom colour or transparent PNG/JPG download. Your photo is never uploaded.">
 <link rel="canonical" href="https://freecvphoto.github.io/bg.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b6e4f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Background Remover — Free CV Photo">
+<meta property="og:description" content="Remove a photo background free. Your photo never leaves your device.">
+<meta property="og:url" content="https://freecvphoto.github.io/bg.html">
+<meta property="og:image" content="https://freecvphoto.github.io/favicon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <p class="hint"><a href="index.html">All tools</a></p>
-  <h1>Photo Background Remover</h1>
-  <p class="sub">Works best with photos of a person. Your photo stays on your device.</p>
-  <label for="f">Choose a photo</label>
-  <input id="f" type="file" accept="image/*">
-  <p id="msg" role="status"></p>
-  <div id="ctl" hidden>
-    <label>Background</label>
-    <div class="sw" id="sw"></div>
-    <div class="prev"><canvas id="cv"></canvas></div>
-    <div id="edit"></div>
-    <button class="main" id="dl" type="button">Download PNG</button>
-  </div>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="Tools">
+<a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="bg.html">Background Remover</a><a href="passport.html">Passport Photo</a><a href="resize.html">Photo Resize</a><a href="signature.html">Signature</a><a href="checklist.html">Job Checklist</a>
+</nav>
+<div class="header-tools">
+<button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button>
+<button type="button" class="btn" data-feedback-open>💬 Feedback</button>
+</div>
+</div></header>
+
+<main class="wrap">
+<h1>🖼️ Background Remover <span class="bn">/ ব্যাকগ্রাউন্ড সরান</span></h1>
+<p>Your photo is processed on your device and never uploaded. The AI model downloads once, the first time.</p>
+
+<div class="layout layout-2">
+<section class="card" aria-label="Controls">
+<div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a photo, or drop or paste one here">
+<p><strong>📷 Drop a photo here, paste (Ctrl+V), or click to choose</strong></p>
+<p class="bn">ছবি এখানে ছাড়ুন, পেস্ট করুন, অথবা ক্লিক করে বেছে নিন</p>
+<p>JPG, PNG or WebP · max 15 MB</p>
+</div>
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="sr-only" aria-label="Choose photo file">
+<p class="status" id="status" aria-live="polite"></p>
+
+<div class="field">
+<label id="bg-label">Background colour / ব্যাকগ্রাউন্ডের রঙ</label>
+<div class="color-row" role="group" aria-labelledby="bg-label">
+<button type="button" class="swatch" data-bg="#ffffff" style="background:#ffffff" aria-label="White background" aria-pressed="true"></button>
+<button type="button" class="swatch" data-bg="#2f6fd0" style="background:#2f6fd0" aria-label="Blue background" aria-pressed="false"></button>
+<button type="button" class="swatch" data-bg="#dbeafe" style="background:#dbeafe" aria-label="Light blue background" aria-pressed="false"></button>
+<button type="button" class="swatch" data-bg="#f3f4f6" style="background:#f3f4f6" aria-label="Light grey background" aria-pressed="false"></button>
+<button type="button" class="chip" data-bg="transparent" aria-pressed="false">Transparent</button>
+<label for="custom-color" style="margin:0">Custom</label>
+<input type="color" id="custom-color" value="#ffffff" aria-label="Custom background colour">
+</div>
+</div>
+
+<div class="field">
+<label><input type="checkbox" id="invert"> Invert mask (if the wrong part was kept) / মাস্ক উল্টান</label>
+<p class="hint">Changing this re-runs removal on the same photo.</p>
+</div>
+
+<div id="sliders"></div>
+
+<div class="field">
+<label>Brush touch-up / ব্রাশ দিয়ে ঠিক করুন</label>
+<div class="btn-row" role="group" aria-label="Brush mode">
+<button type="button" class="chip" id="brush-erase" aria-pressed="true">🧽 Erase</button>
+<button type="button" class="chip" id="brush-restore" aria-pressed="false">🖌️ Restore</button>
+<button type="button" class="btn" id="brush-undo" disabled>↩ Undo</button>
+</div>
+<div class="range-row">
+<div class="range-head"><label for="brush-size">Brush size</label><span class="value-badge" id="brush-size-val">40</span></div>
+<input type="range" id="brush-size" min="5" max="200" value="40">
+</div>
+<p class="hint">Drag on the preview photo to erase or restore. Works with touch.</p>
+</div>
+
+<div class="btn-row">
+<button type="button" class="btn btn-primary" id="dl-png" disabled>⬇ Download PNG</button>
+<button type="button" class="btn" id="dl-jpg" disabled>⬇ Download JPG (300 DPI)</button>
+</div>
+<p class="hint" id="output-size" aria-live="polite"></p>
+</section>
+
+<section class="preview" aria-label="Preview">
+<p id="empty-note">Your result will appear here. / ফলাফল এখানে দেখা যাবে।</p>
+<canvas id="preview" class="hidden checker" width="10" height="10" aria-label="Background-removed photo preview"></canvas>
+</section>
+</div>
 </main>
-<footer class="noprint"><a href="about.html">About</a> · <a href="privacy.html">Privacy Policy</a> · <a href="contact.html">Contact</a><br>© 2026 Free CV Photo</footer>
-<script src="seg.js"></script>
+
+<footer><div class="wrap">
+<nav aria-label="Footer">
+<a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="bg.html">Background Remover</a><a href="passport.html">Passport Photo</a><a href="resize.html">Photo Resize</a><a href="signature.html">Signature</a><a href="checklist.html">Job Checklist</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a>
+</nav>
+<p>Free CV Photo — photos stay on your device.</p>
+</div></footer>
+
+<script src="common.js"></script>
+<script src="lang.js"></script>
 <script src="feedback.js"></script>
+<script src="seg.js"></script>
 <script src="editor.js"></script>
 <script>
-const $=s=>document.querySelector(s),cv=$('#cv'),msg=$('#msg');
-let person=null,color=null;
-function draw(){
-  if(!person)return;
-  const o=withBg(person,color);cv.width=o.width;cv.height=o.height;
-  cv.getContext('2d').drawImage(o,0,0);cv.className=color?'':'chk';
-}
-swatches($('#sw'),[['Transparent',null],['White','#ffffff'],['Blue','#4a90d9'],['Red','#c62828'],['Green','#2e7d32'],['Gray','#9aa5b1']],c=>{color=c;draw()});
-const ed=setupEditor({panel:$('#edit'),canvas:cv,person:()=>person,orig:()=>cutout.orig,map:(x,y)=>({x:x,y:y,k:1}),redraw:draw});
-$('#f').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  $('#ctl').hidden=true;msg.textContent='Working... the first time can take a minute.';
-  try{
-    person=await cutout(await loadImage(f));ed.load();draw();
-    $('#ctl').hidden=false;msg.textContent='Done. Pick a background color.';
-  }catch(err){console.error(err);msg.textContent='Something went wrong. Check your internet and try a JPG or PNG photo.'}
-};
-$('#dl').onclick=()=>{save(cv,'photo.png','image/png');askFeedback()};
+(function () {
+  'use strict';
+  var $ = FCP.$;
+  var fileInput = $('#file'), dropzone = $('#dropzone'), status = $('#status');
+  var preview = $('#preview'), emptyNote = $('#empty-note');
+  var state = {
+    token: 0, lastFile: null, cutout: null, orig: null, editor: null,
+    bg: '#ffffff', enhance: { brightness: 100, contrast: 100, saturation: 100, sharpness: 0 }
+  };
+
+  // Enhance sliders with value badges.
+  var sliderDefs = [
+    ['brightness', 'Brightness / উজ্জ্বলতা', 50, 150, 100],
+    ['contrast', 'Contrast', 50, 150, 100],
+    ['saturation', 'Saturation / রঙের ঘনত্ব', 0, 200, 100],
+    ['sharpness', 'Sharpness / শার্পনেস', 0, 100, 0]
+  ];
+  var slidersBox = $('#sliders');
+  sliderDefs.forEach(function (d) {
+    var row = FCP.el('div', 'range-row');
+    var head = FCP.el('div', 'range-head');
+    var label = FCP.el('label', null, d[1]); label.htmlFor = 'sl-' + d[0];
+    var badge = FCP.el('span', 'value-badge', String(d[4])); badge.id = 'sl-' + d[0] + '-val';
+    var input = document.createElement('input');
+    input.type = 'range'; input.id = 'sl-' + d[0];
+    input.min = d[2]; input.max = d[3]; input.value = d[4];
+    input.addEventListener('input', function () {
+      state.enhance[d[0]] = Number(input.value);
+      badge.textContent = input.value;
+      render();
+    });
+    head.appendChild(label); head.appendChild(badge);
+    row.appendChild(head); row.appendChild(input);
+    slidersBox.appendChild(row);
+  });
+
+  function setStatus(msg, kind) {
+    status.textContent = msg || '';
+    status.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  /* Working canvas = cutout + brush edits (kept at full size, off-screen).
+     Preview = working canvas composited on chosen background + enhance. */
+  var work = document.createElement('canvas');
+
+  function render() {
+    if (!state.cutout) return;
+    var enhanced = FCP.enhanceCanvas(work, state.enhance);
+    preview.width = work.width; preview.height = work.height;
+    var ctx = preview.getContext('2d');
+    ctx.clearRect(0, 0, preview.width, preview.height);
+    if (state.bg !== 'transparent') {
+      ctx.fillStyle = state.bg;
+      ctx.fillRect(0, 0, preview.width, preview.height);
+    }
+    ctx.drawImage(enhanced, 0, 0);
+    preview.classList.toggle('checker', state.bg === 'transparent');
+    preview.classList.remove('hidden');
+    emptyNote.classList.add('hidden');
+    $('#output-size').textContent = 'Output size: ' + work.width + ' × ' + work.height + ' px';
+    $('#dl-png').disabled = false;
+    $('#dl-jpg').disabled = state.bg === 'transparent';
+    $('#dl-jpg').title = state.bg === 'transparent' ? 'JPG cannot be transparent — choose a colour first' : '';
+    if (state.editor) $('#brush-undo').disabled = !state.editor.canUndo();
+  }
+
+  function process(file) {
+    var myToken = ++state.token;
+    state.lastFile = file;
+    setStatus('Working…');
+    FCP.cutout(file, {
+      token: myToken,
+      isStale: function (t) { return t !== state.token; },
+      invert: $('#invert').checked,
+      onStatus: function (m) { if (myToken === state.token) setStatus(m); }
+    }).then(function (res) {
+      if (myToken !== state.token) return; // stale result discarded
+      state.cutout = res.canvas; state.orig = res.origCanvas;
+      work.width = res.canvas.width; work.height = res.canvas.height;
+      work.getContext('2d').drawImage(res.canvas, 0, 0);
+      if (state.editor) state.editor.destroy();
+      // Brush edits the working canvas; preview re-renders on change.
+      // Pointer mapping uses preview rect but canvas coords match (same size).
+      state.editor = FCP.createBrushEditor(preview, res.origCanvas, {
+        brushSize: Number($('#brush-size').value),
+        onChange: function () {
+          // Preview currently shows background+enhance; sync brush result back:
+          // erase/restore on preview is approximated by copying alpha from preview
+          // only when background is transparent; otherwise re-derive below.
+          syncFromPreview();
+        }
+      });
+      state.editor.setMode($('#brush-erase').getAttribute('aria-pressed') === 'true' ? 'erase' : 'restore');
+      render();
+      if (res.warning) setStatus(res.warning, 'warn');
+      else setStatus('Done ✓ Person coverage ' + Math.round(res.coverage * 100) + '%.');
+    }).catch(function (err) {
+      if (err && err.code === 'STALE') return;
+      // Previous result (if any) stays on screen.
+      setStatus((err && err.message) || 'Something went wrong. Your previous result is unchanged.', 'error');
+      FCP.toast('Background removal failed — previous result kept.');
+    });
+  }
+
+  /* Brush operates on the preview canvas. To keep edits in the working
+     canvas, we re-apply: pixels erased on preview (alpha 0 over checker)
+     or restored are captured by comparing against a fresh composite.
+     Simpler robust approach: when brush is used we first switch the
+     preview to the raw working canvas, edit, then re-render. */
+  var brushEditing = false;
+  function syncFromPreview() {
+    if (!brushEditing) return;
+    work.getContext('2d').clearRect(0, 0, work.width, work.height);
+    work.getContext('2d').drawImage(preview, 0, 0);
+    $('#brush-undo').disabled = !(state.editor && state.editor.canUndo());
+  }
+  preview.addEventListener('pointerdown', function () {
+    if (!state.cutout) return;
+    brushEditing = true;
+    // Show raw cutout (transparent) while brushing so erase/restore is exact.
+    var ctx = preview.getContext('2d');
+    ctx.clearRect(0, 0, preview.width, preview.height);
+    ctx.drawImage(work, 0, 0);
+    preview.classList.add('checker');
+  }, true);
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    preview.addEventListener(ev, function () {
+      if (!brushEditing) return;
+      syncFromPreview();
+      brushEditing = false;
+      render();
+    });
+  });
+
+  function handleFile(file) {
+    try { FCP.validateImageFile(file); }
+    catch (e) { setStatus(e.message, 'error'); return; }
+    process(file);
+  }
+  dropzone.addEventListener('click', function () { fileInput.click(); });
+  dropzone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    FCP.fileInputReset(fileInput); // same file can be re-selected
+    if (f) handleFile(f);
+  });
+  FCP.attachDropPaste(dropzone, handleFile);
+
+  FCP.$$('.swatch, [data-bg].chip').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.bg = btn.getAttribute('data-bg');
+      FCP.$$('.swatch, [data-bg].chip').forEach(function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      render();
+    });
+  });
+  $('#custom-color').addEventListener('input', function (e) {
+    state.bg = e.target.value;
+    FCP.$$('.swatch, [data-bg].chip').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+    render();
+  });
+  $('#invert').addEventListener('change', function () {
+    if (state.lastFile) process(state.lastFile);
+  });
+
+  function setBrush(mode) {
+    $('#brush-erase').setAttribute('aria-pressed', mode === 'erase' ? 'true' : 'false');
+    $('#brush-restore').setAttribute('aria-pressed', mode === 'restore' ? 'true' : 'false');
+    if (state.editor) state.editor.setMode(mode);
+  }
+  $('#brush-erase').addEventListener('click', function () { setBrush('erase'); });
+  $('#brush-restore').addEventListener('click', function () { setBrush('restore'); });
+  $('#brush-size').addEventListener('input', function (e) {
+    $('#brush-size-val').textContent = e.target.value;
+    if (state.editor) state.editor.setBrushSize(Number(e.target.value));
+  });
+  $('#brush-undo').addEventListener('click', function () {
+    if (!state.editor) return;
+    // Undo snapshots are of the preview; apply then sync to work canvas.
+    var ctx = preview.getContext('2d');
+    ctx.clearRect(0, 0, preview.width, preview.height);
+    ctx.drawImage(work, 0, 0);
+    brushEditing = true;
+    state.editor.undo();
+    syncFromPreview();
+    brushEditing = false;
+    render();
+  });
+
+  function compositeCanvas() {
+    var c = document.createElement('canvas');
+    c.width = work.width; c.height = work.height;
+    var ctx = c.getContext('2d');
+    if (state.bg !== 'transparent') { ctx.fillStyle = state.bg; ctx.fillRect(0, 0, c.width, c.height); }
+    ctx.drawImage(FCP.enhanceCanvas(work, state.enhance), 0, 0);
+    return c;
+  }
+  $('#dl-png').addEventListener('click', function () {
+    FCP.canvasToBlob(compositeCanvas(), 'image/png').then(function (b) {
+      FCP.downloadBlob(b, 'background-removed.png');
+      FCP.toast('PNG downloaded (' + FCP.formatBytes(b.size) + ')');
+    }).catch(function (e) { setStatus(e.message, 'error'); });
+  });
+  $('#dl-jpg').addEventListener('click', function () {
+    FCP.canvasToBlob(compositeCanvas(), 'image/jpeg', 0.92)
+      .then(function (b) { return FCP.setJpegDpi(b, 300); })
+      .then(function (b) {
+        FCP.downloadBlob(b, 'background-removed.jpg');
+        FCP.toast('JPG downloaded (' + FCP.formatBytes(b.size) + ', 300 DPI)');
+      }).catch(function (e) { setStatus(e.message, 'error'); });
+  });
+})();
 </script>
-<script src="lang.js"></script>
 </body>
 </html>

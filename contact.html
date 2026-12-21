@@ -3,37 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Contact - Free CV Photo</title>
-<meta name="description" content="Contact Free CV Photo.">
-<link rel="stylesheet" href="style.css">
+<title>Contact — Free CV Photo | যোগাযোগ</title>
+<meta name="description" content="Contact Free CV Photo with feedback or a bug report.">
 <link rel="canonical" href="https://freecvphoto.github.io/contact.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b6e4f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Contact — Free CV Photo | যোগাযোগ">
+<meta property="og:description" content="Contact Free CV Photo with feedback or a bug report.">
+<meta property="og:url" content="https://freecvphoto.github.io/contact.html">
+<meta property="og:image" content="https://freecvphoto.github.io/favicon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <p class="hint"><a href="index.html">Home</a></p>
-  <h1>Contact</h1>
-  <p>Do you have feedback, a problem to report or an idea for a new tool? Write it below. You do not need to sign in.</p>
-  <label for="ct">Your feedback or idea</label>
-  <textarea id="ct" rows="5"></textarea>
-  <label for="ce">Email (optional, only if you want a reply)</label>
-  <input id="ce" type="email" autocomplete="email">
-  <button class="main" id="cs" type="button">Send</button>
-  <p id="msg" role="status"></p>
-  <p class="hint">Sent through Google Forms. Please do not share passwords or personal documents.</p>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="Tools">
+<a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="bg.html">Background Remover</a><a href="passport.html">Passport Photo</a><a href="resize.html">Photo Resize</a><a href="signature.html">Signature</a><a href="checklist.html">Job Checklist</a>
+</nav>
+<div class="header-tools">
+<button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button>
+<button type="button" class="btn" data-feedback-open>💬 Feedback</button>
+</div>
+</div></header>
+<main class="wrap">
+<h1>Contact <span class="bn">/ যোগাযোগ</span></h1>
+<p>Send feedback, report a bug, or suggest a tool. Please do not include passwords or sensitive personal documents.</p>
+<form class="card" id="contact-form" novalidate>
+<div class="field">
+<label for="c-name">Your name (optional)</label>
+<input type="text" id="c-name" autocomplete="name" maxlength="100">
+</div>
+<div class="field">
+<label for="c-email">Email (optional, for a reply)</label>
+<input type="email" id="c-email" autocomplete="email" maxlength="200" aria-describedby="c-email-hint">
+<p class="hint" id="c-email-hint">If you add an email, it must be a valid address.</p>
+</div>
+<div class="field">
+<label for="c-message">Message / বার্তা *</label>
+<textarea id="c-message" required maxlength="2000" rows="6" aria-describedby="c-msg-hint"></textarea>
+<p class="hint" id="c-msg-hint">Required. Maximum 2000 characters.</p>
+</div>
+<p class="status" id="c-status" aria-live="polite"></p>
+<div class="btn-row">
+<button type="submit" class="btn btn-primary" id="c-send">Send message</button>
+<button type="reset" class="btn">Clear</button>
+</div>
+<p class="hint">Note: messages are submitted through Google Forms. Your browser cannot confirm delivery, so after sending we will honestly say the submission was attempted — we cannot guarantee it arrived.</p>
+</form>
 </main>
-<footer><a href="about.html">About</a> · <a href="privacy.html">Privacy Policy</a> · <a href="contact.html">Contact</a><br>© 2026 Free CV Photo</footer>
+<footer><div class="wrap">
+<nav aria-label="Footer">
+<a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="bg.html">Background Remover</a><a href="passport.html">Passport Photo</a><a href="resize.html">Photo Resize</a><a href="signature.html">Signature</a><a href="checklist.html">Job Checklist</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a>
+</nav>
+<p>Free CV Photo — photos stay on your device.</p>
+</div></footer>
+<script src="common.js"></script>
+<script src="lang.js"></script>
 <script src="feedback.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-$("cs").onclick=()=>{
-  const t=$("ct").value.trim(),m=$("msg"),b=$("cs");
-  if(!t){m.textContent="Please write your feedback first.";return}
-  b.disabled=true;
-  sendFeedback(t,$("ce").value.trim())
-    .then(()=>{m.textContent="Thank you! Your feedback was sent.";$("ct").value="";b.disabled=false})
-    .catch(()=>{m.textContent="Sorry, could not send. Please try again later.";b.disabled=false});
-};
+(function () {
+  'use strict';
+  var form = document.getElementById('contact-form');
+  var status = document.getElementById('c-status');
+  var send = document.getElementById('c-send');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = document.getElementById('c-name').value.trim();
+    var email = document.getElementById('c-email').value.trim();
+    var message = document.getElementById('c-message').value.trim();
+    function fail(msg, focusId) {
+      status.className = 'status error';
+      status.textContent = msg;
+      if (focusId) document.getElementById(focusId).focus();
+    }
+    if (!message) { fail('Please write a message first. / আগে বার্তা লিখুন।', 'c-message'); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      fail('That email address does not look valid. / ইমেইল ঠিকানা সঠিক মনে হচ্ছে না।', 'c-email');
+      return;
+    }
+    var text = (name ? 'Name: ' + name + '\n' : '') + message;
+    send.disabled = true;
+    status.className = 'status';
+    status.textContent = 'Sending…';
+    FCP.sendFeedback(text, email).then(function (msg) {
+      status.className = 'status';
+      status.textContent = msg;
+      FCP.toast(msg);
+      form.reset(); // reset after the attempt, so it cannot be sent twice by accident
+    }).catch(function (err) {
+      status.className = 'status error';
+      status.textContent = err.message;
+    }).then(function () { send.disabled = false; });
+  });
+})();
 </script>
-<script src="lang.js"></script>
 </body>
 </html>

@@ -3,94 +3,417 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free Passport Size Photo Maker</title>
-<meta name="description" content="Make passport size photos for free. Remove the background, pick a color, and print many copies on one sheet.">
-<link rel="stylesheet" href="style.css">
-<style>#cv{width:min(100%,280px)}</style>
+<title>Passport Photo Maker — Print Sheet & 300 DPI | পাসপোর্ট ছবি — Free CV Photo</title>
+<meta name="description" content="Make passport-size photos (35×45mm, 40×50mm, 2×2 inch or custom) with A4 print sheet, 300 DPI JPEG and PDF. Photo processed in your browser, never uploaded.">
 <link rel="canonical" href="https://freecvphoto.github.io/passport.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b6e4f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Passport Photo Maker — Free CV Photo">
+<meta property="og:description" content="Passport-size photo with print sheet. Your photo never leaves your device.">
+<meta property="og:url" content="https://freecvphoto.github.io/passport.html">
+<meta property="og:image" content="https://freecvphoto.github.io/favicon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <p class="hint"><a href="index.html">All tools</a></p>
-  <h1>Passport Size Photo Maker</h1>
-  <p class="sub">Your photo stays on your device. Check the size and background color your form asks for.</p>
-  <label for="f">Choose a photo</label>
-  <input id="f" type="file" accept="image/*">
-  <p id="msg" role="status"></p>
-  <div id="ctl" hidden>
-    <label for="sz">Photo size</label>
-    <select id="sz">
-      <option value="35x45">35 x 45 mm</option>
-      <option value="40x50">40 x 50 mm</option>
-      <option value="51x51">2 x 2 inch (51 x 51 mm)</option>
-      <option value="20x25">Stamp size 20 x 25 mm</option>
-    </select>
-    <label>Background</label>
-    <div class="sw" id="sw"></div>
-    <label for="zm">Zoom</label><input id="zm" type="range" min="100" max="250" value="100">
-    <label for="vy">Move up or down</label><input id="vy" type="range" min="0" max="100" value="15">
-    <label for="hx">Move left or right</label><input id="hx" type="range" min="0" max="100" value="50">
-    <div class="prev"><canvas id="cv"></canvas></div>
-    <div id="edit"></div>
-    <button class="main" id="one" type="button">Download photo</button>
-    <label for="pg">Print sheet</label>
-    <select id="pg"><option value="a4">A4 paper</option><option value="4x6">4 x 6 inch photo paper</option></select>
-    <button class="main" id="sheet" type="button">Download print sheet</button>
-    <p class="hint">Print the sheet at 100% size (no “fit to page”) so the photos keep the right size.</p>
-  </div>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="Tools">
+<a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="bg.html">Background Remover</a><a href="passport.html">Passport Photo</a><a href="resize.html">Photo Resize</a><a href="signature.html">Signature</a><a href="checklist.html">Job Checklist</a>
+</nav>
+<div class="header-tools">
+<button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button>
+<button type="button" class="btn" data-feedback-open>💬 Feedback</button>
+</div>
+</div></header>
+
+<main class="wrap">
+<h1>🪪 Passport Photo <span class="bn">/ পাসপোর্ট ছবি</span></h1>
+<p>Background is removed automatically and replaced with your chosen colour. Your photo is never uploaded; the AI model downloads once, the first time.</p>
+<div class="notice warn"><strong>🇧🇩 Bangladesh job forms:</strong> a common example requirement is a 300×300 px photo under 100 KB — but this varies. <strong>Always check your job circular</strong> for the exact size and KB limit, and use the <a href="resize.html">Photo Resize</a> tool if a specific pixel/KB size is required.</div>
+
+<div class="layout layout-2">
+<section class="card" aria-label="Controls">
+<div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a photo, or drop or paste one here">
+<p><strong>📷 Drop a photo here, paste (Ctrl+V), or click to choose</strong></p>
+<p class="bn">ছবি এখানে ছাড়ুন, পেস্ট করুন, অথবা ক্লিক করে বেছে নিন</p>
+<p>JPG, PNG or WebP · max 15 MB</p>
+</div>
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="sr-only" aria-label="Choose photo file">
+<p class="status" id="status" aria-live="polite"></p>
+<p class="status warn hidden" id="lowres" role="alert"></p>
+
+<div class="field">
+<label for="preset">Photo size / ছবির সাইজ</label>
+<select id="preset">
+<option value="35x45" selected>35 × 45 mm (common passport size)</option>
+<option value="40x50">40 × 50 mm</option>
+<option value="50.8x50.8">2 × 2 inch (50.8 × 50.8 mm)</option>
+<option value="custom">Custom size (mm)…</option>
+</select>
+</div>
+<div id="custom-size" class="hidden">
+<div class="field"><label for="custom-w">Width (mm)</label><input type="number" id="custom-w" min="10" max="150" step="0.1" value="35"></div>
+<div class="field"><label for="custom-h">Height (mm)</label><input type="number" id="custom-h" min="10" max="150" step="0.1" value="45"></div>
+</div>
+
+<div class="field">
+<label id="bg-label">Background colour / ব্যাকগ্রাউন্ডের রঙ</label>
+<div class="color-row" role="group" aria-labelledby="bg-label">
+<button type="button" class="swatch" data-bg="#ffffff" style="background:#ffffff" aria-label="White background" aria-pressed="true"></button>
+<button type="button" class="swatch" data-bg="#2f6fd0" style="background:#2f6fd0" aria-label="Blue background" aria-pressed="false"></button>
+<button type="button" class="swatch" data-bg="#dbeafe" style="background:#dbeafe" aria-label="Light blue background" aria-pressed="false"></button>
+<label for="custom-color" style="margin:0">Custom</label>
+<input type="color" id="custom-color" value="#ffffff" aria-label="Custom background colour">
+</div>
+</div>
+
+<div class="range-row">
+<div class="range-head"><label for="zoom">Zoom</label><span class="value-badge" id="zoom-val">100%</span></div>
+<input type="range" id="zoom" min="100" max="300" value="100">
+</div>
+<div class="range-row">
+<div class="range-head"><label for="pos-x">Move left / right (X)</label><span class="value-badge" id="pos-x-val">0</span></div>
+<input type="range" id="pos-x" min="-100" max="100" value="0">
+<p class="hint hidden" id="pos-x-note">No left/right movement is possible at this zoom — the photo exactly fills the width. Increase Zoom to move sideways.</p>
+</div>
+<div class="range-row">
+<div class="range-head"><label for="pos-y">Move up / down (Y)</label><span class="value-badge" id="pos-y-val">0</span></div>
+<input type="range" id="pos-y" min="-100" max="100" value="0">
+<p class="hint hidden" id="pos-y-note">No up/down movement is possible at this zoom — the photo exactly fills the height. Increase Zoom to move up or down.</p>
+</div>
+<p class="hint">Tip: you can also drag the preview photo to position it.</p>
+
+<div id="sliders"></div>
+
+<div class="field">
+<label for="copies">Print sheet copies (A4)</label>
+<select id="copies">
+<option value="4">4 copies</option>
+<option value="6">6 copies</option>
+<option value="8" selected>8 copies</option>
+<option value="12">12 copies</option>
+</select>
+</div>
+
+<div class="btn-row">
+<button type="button" class="btn btn-primary" id="dl-single" disabled>⬇ Single JPEG (300 DPI)</button>
+<button type="button" class="btn" id="dl-sheet" disabled>⬇ Sheet JPEG (300 DPI)</button>
+<button type="button" class="btn" id="dl-pdf" disabled>⬇ Sheet PDF (exact A4 size)</button>
+</div>
+<p class="hint" id="output-size" aria-live="polite"></p>
+</section>
+
+<section class="preview" aria-label="Preview">
+<p id="empty-note">Your passport photo will appear here. / পাসপোর্ট ছবি এখানে দেখা যাবে।</p>
+<canvas id="preview" class="hidden" width="413" height="531" aria-label="Passport photo preview. Drag to position." style="touch-action:none;cursor:grab;max-height:70vh"></canvas>
+<h2 style="font-size:1rem">Print sheet preview</h2>
+<canvas id="sheet-preview" class="hidden" width="620" height="877" aria-label="A4 print sheet preview" style="max-height:60vh"></canvas>
+</section>
+</div>
 </main>
-<footer class="noprint"><a href="about.html">About</a> · <a href="privacy.html">Privacy Policy</a> · <a href="contact.html">Contact</a><br>© 2026 Free CV Photo</footer>
-<script src="seg.js"></script>
+
+<footer><div class="wrap">
+<nav aria-label="Footer">
+<a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="bg.html">Background Remover</a><a href="passport.html">Passport Photo</a><a href="resize.html">Photo Resize</a><a href="signature.html">Signature</a><a href="checklist.html">Job Checklist</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a>
+</nav>
+<p>Free CV Photo — photos stay on your device. Always check your job circular for exact requirements.</p>
+</div></footer>
+
+<script src="common.js"></script>
+<script src="lang.js"></script>
 <script src="feedback.js"></script>
+<script src="seg.js"></script>
 <script src="editor.js"></script>
 <script>
-const $=s=>document.querySelector(s),cv=$('#cv'),msg=$('#msg');
-const SZ={'35x45':[35,45],'40x50':[40,50],'51x51':[50.8,50.8],'20x25':[20,25]};
-let person=null,color='#ffffff',last=null;
-function single(){
-  const [mw,mh]=SZ[$('#sz').value],w=Math.round(mw/25.4*300),h=Math.round(mh/25.4*300);
-  const c=document.createElement('canvas');c.width=w;c.height=h;
-  const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,w,h);
-  const s=Math.max(w/person.width,h/person.height)*$('#zm').value/100,dw=person.width*s,dh=person.height*s;
-  x.imageSmoothingQuality='high';
-  const ox=-($('#hx').value/100)*(dw-w),oy=-($('#vy').value/100)*(dh-h);
-  last={s:s,ox:ox,oy:oy};
-  x.drawImage(person,ox,oy,dw,dh);
-  return c;
-}
-function draw(){
-  if(!person)return;
-  const c=single();cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);
-}
-swatches($('#sw'),[['White','#ffffff'],['Light blue','#8ec1f0'],['Light gray','#e3e6ea']],c=>{color=c;draw()});
-['sz','zm','vy','hx'].forEach(id=>$('#'+id).oninput=draw);
-const ed=setupEditor({panel:$('#edit'),canvas:cv,person:()=>person,orig:()=>cutout.orig,map:(x,y)=>last?{x:(x-last.ox)/last.s,y:(y-last.oy)/last.s,k:1/last.s}:{x:x,y:y,k:1},redraw:draw});
-$('#f').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  $('#ctl').hidden=true;msg.textContent='Working... the first time can take a minute.';
-  try{
-    person=await cutout(await loadImage(f));ed.load();draw();
-    $('#ctl').hidden=false;msg.textContent='Done. Adjust zoom and position until the face is centered.';
-  }catch(err){console.error(err);msg.textContent='Something went wrong. Check your internet and try a JPG or PNG photo.'}
-};
-$('#one').onclick=()=>{save(single(),'passport-photo.jpg','image/jpeg');askFeedback()};
-$('#sheet').onclick=()=>{
-  const p=single(),[W,H]=$('#pg').value==='a4'?[2480,3508]:[1200,1800],g=24,m=60;
-  const cols=Math.floor((W-2*m+g)/(p.width+g)),rows=Math.floor((H-2*m+g)/(p.height+g));
-  if(cols<1||rows<1){msg.textContent='This size does not fit on that paper.';return}
-  const s=document.createElement('canvas');s.width=W;s.height=H;
-  const x=s.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  const ox=(W-(cols*p.width+(cols-1)*g))/2,oy=(H-(rows*p.height+(rows-1)*g))/2;
-  x.strokeStyle='#bbb';x.lineWidth=2;
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-    const px=ox+i*(p.width+g),py=oy+j*(p.height+g);
-    x.drawImage(p,px,py);x.strokeRect(px,py,p.width,p.height);
+(function () {
+  'use strict';
+  var $ = FCP.$;
+  var DPI = 300, MM = DPI / 25.4; // px per mm at 300 DPI
+  var fileInput = $('#file'), dropzone = $('#dropzone'), status = $('#status');
+  var preview = $('#preview'), sheetPreview = $('#sheet-preview');
+  var state = {
+    token: 0, cutout: null, bg: '#ffffff',
+    enhance: { brightness: 100, contrast: 100, saturation: 100, sharpness: 0 }
+  };
+
+  var sliderDefs = [
+    ['brightness', 'Brightness / উজ্জ্বলতা', 50, 150, 100],
+    ['contrast', 'Contrast', 50, 150, 100],
+    ['saturation', 'Saturation / রঙের ঘনত্ব', 0, 200, 100],
+    ['sharpness', 'Sharpness / শার্পনেস', 0, 100, 0]
+  ];
+  sliderDefs.forEach(function (d) {
+    var row = FCP.el('div', 'range-row');
+    var head = FCP.el('div', 'range-head');
+    var label = FCP.el('label', null, d[1]); label.htmlFor = 'sl-' + d[0];
+    var badge = FCP.el('span', 'value-badge', String(d[4])); badge.id = 'sl-' + d[0] + '-val';
+    var input = document.createElement('input');
+    input.type = 'range'; input.id = 'sl-' + d[0];
+    input.min = d[2]; input.max = d[3]; input.value = d[4];
+    input.addEventListener('input', function () {
+      state.enhance[d[0]] = Number(input.value);
+      badge.textContent = input.value;
+      render();
+    });
+    head.appendChild(label); head.appendChild(badge);
+    row.appendChild(head); row.appendChild(input);
+    $('#sliders').appendChild(row);
+  });
+
+  function setStatus(msg, kind) {
+    status.textContent = msg || '';
+    status.className = 'status' + (kind ? ' ' + kind : '');
   }
-  save(s,'passport-sheet.jpg','image/jpeg');
-  msg.textContent='Sheet saved with '+cols*rows+' photos.';
-  askFeedback();
-};
+  function sizeMm() {
+    var v = $('#preset').value;
+    if (v === 'custom') {
+      var w = Math.min(150, Math.max(10, Number($('#custom-w').value) || 35));
+      var h = Math.min(150, Math.max(10, Number($('#custom-h').value) || 45));
+      return { w: w, h: h };
+    }
+    var p = v.split('x');
+    return { w: Number(p[0]), h: Number(p[1]) };
+  }
+
+  /* Draw the single photo at exact 300-DPI pixel size. */
+  function drawSingle() {
+    var mm = sizeMm();
+    var pw = Math.round(mm.w * MM), ph = Math.round(mm.h * MM);
+    var c = document.createElement('canvas');
+    c.width = pw; c.height = ph;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = state.bg;
+    ctx.fillRect(0, 0, pw, ph);
+    if (!state.cutout) return { canvas: c, excessX: 0, excessY: 0, pw: pw, ph: ph, mm: mm };
+    var src = FCP.enhanceCanvas(state.cutout, state.enhance);
+    var zoom = Number($('#zoom').value) / 100;
+    var scale = Math.max(pw / src.width, ph / src.height) * zoom;
+    var dw = src.width * scale, dh = src.height * scale;
+    var excessX = Math.max(0, dw - pw), excessY = Math.max(0, dh - ph);
+    var ox = -excessX / 2 + (Number($('#pos-x').value) / 100) * (excessX / 2);
+    var oy = -excessY / 2 + (Number($('#pos-y').value) / 100) * (excessY / 2);
+    ctx.drawImage(src, ox, oy, dw, dh);
+    return { canvas: c, excessX: excessX, excessY: excessY, pw: pw, ph: ph, mm: mm };
+  }
+
+  function updateSliderAvailability(excessX, excessY) {
+    var x = $('#pos-x'), y = $('#pos-y');
+    x.disabled = excessX < 1;
+    y.disabled = excessY < 1;
+    $('#pos-x-note').classList.toggle('hidden', !x.disabled || !state.cutout);
+    $('#pos-y-note').classList.toggle('hidden', !y.disabled || !state.cutout);
+  }
+
+  /* A4 sheet at 300 DPI with cut-guide ticks OUTSIDE each photo's edges. */
+  function drawSheet(single) {
+    var copies = Number($('#copies').value);
+    var W = Math.round(210 * MM), H = Math.round(297 * MM);
+    var margin = 10 * MM, gap = 7 * MM; // gap leaves room for outside guides
+    var best = null;
+    for (var cols = 1; cols <= copies; cols++) {
+      var rows = Math.ceil(copies / cols);
+      var needW = cols * single.pw + (cols - 1) * gap + margin * 2;
+      var needH = rows * single.ph + (rows - 1) * gap + margin * 2;
+      if (needW <= W && needH <= H) {
+        var waste = (W - needW) + (H - needH);
+        if (!best || waste < best.waste) best = { cols: cols, rows: rows, waste: waste };
+      }
+    }
+    var sheet = document.createElement('canvas');
+    sheet.width = W; sheet.height = H;
+    var ctx = sheet.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    if (!best) return { canvas: sheet, fits: false };
+    var gridW = best.cols * single.pw + (best.cols - 1) * gap;
+    var gridH = best.rows * single.ph + (best.rows - 1) * gap;
+    var startX = (W - gridW) / 2, startY = (H - gridH) / 2;
+    var tick = 3 * MM, off = 1.2 * MM; // guide ticks sit outside the photo
+    ctx.strokeStyle = '#888888';
+    ctx.lineWidth = Math.max(1, Math.round(MM * 0.15));
+    for (var i = 0; i < copies; i++) {
+      var col = i % best.cols, row = Math.floor(i / best.cols);
+      var x = startX + col * (single.pw + gap);
+      var y = startY + row * (single.ph + gap);
+      ctx.drawImage(single.canvas, x, y);
+      // Cut guides: short ticks beyond each corner, never over the photo.
+      ctx.beginPath();
+      [[x, y, -1, -1], [x + single.pw, y, 1, -1],
+       [x, y + single.ph, -1, 1], [x + single.pw, y + single.ph, 1, 1]].forEach(function (c) {
+        ctx.moveTo(c[0] + c[2] * off, c[1]);
+        ctx.lineTo(c[0] + c[2] * (off + tick), c[1]);
+        ctx.moveTo(c[0], c[1] + c[3] * off);
+        ctx.lineTo(c[0], c[1] + c[3] * (off + tick));
+      });
+      ctx.stroke();
+    }
+    return { canvas: sheet, fits: true };
+  }
+
+  function render() {
+    var single = drawSingle();
+    preview.width = single.pw; preview.height = single.ph;
+    preview.getContext('2d').drawImage(single.canvas, 0, 0);
+    if (state.cutout) {
+      preview.classList.remove('hidden');
+      $('#empty-note').classList.add('hidden');
+    }
+    updateSliderAvailability(single.excessX, single.excessY);
+    var sheet = drawSheet(single);
+    sheetPreview.width = 620; sheetPreview.height = 877;
+    var sctx = sheetPreview.getContext('2d');
+    sctx.fillStyle = '#fff'; sctx.fillRect(0, 0, 620, 877);
+    sctx.drawImage(sheet.canvas, 0, 0, 620, 877);
+    if (state.cutout) sheetPreview.classList.remove('hidden');
+    var ready = !!state.cutout;
+    $('#dl-single').disabled = !ready;
+    $('#dl-sheet').disabled = !ready || !sheet.fits;
+    $('#dl-pdf').disabled = !ready || !sheet.fits;
+    $('#output-size').textContent = ready
+      ? 'Single photo: ' + single.mm.w + '×' + single.mm.h + ' mm = ' + single.pw + '×' + single.ph +
+        ' px at 300 DPI. Sheet: A4 (210×297 mm), ' + $('#copies').value + ' copies' +
+        (sheet.fits ? '.' : ' — ⚠ this size does not fit that many copies on A4; choose fewer copies or a smaller size.')
+      : '';
+    // Low-resolution warning.
+    var low = $('#lowres');
+    if (state.cutout && (state.cutout.width < single.pw * 0.8 || state.cutout.height < single.ph * 0.8)) {
+      low.textContent = '⚠ Low-resolution photo: the source (' + state.cutout.width + '×' + state.cutout.height +
+        ' px) is smaller than the print size (' + single.pw + '×' + single.ph +
+        ' px), so the print may look blurry. Use a larger, clearer photo if possible.';
+      low.classList.remove('hidden');
+    } else {
+      low.classList.add('hidden');
+    }
+    return { single: single, sheet: sheet };
+  }
+
+  function process(file) {
+    var myToken = ++state.token;
+    setStatus('Working…');
+    FCP.cutout(file, {
+      token: myToken,
+      isStale: function (t) { return t !== state.token; },
+      onStatus: function (m) { if (myToken === state.token) setStatus(m); }
+    }).then(function (res) {
+      if (myToken !== state.token) return;
+      state.cutout = res.canvas;
+      render();
+      if (res.warning) setStatus(res.warning, 'warn');
+      else setStatus('Done ✓ Drag the photo or use Zoom / X / Y to position it.');
+    }).catch(function (err) {
+      if (err && err.code === 'STALE') return;
+      setStatus(((err && err.message) || 'Something went wrong.') + ' Your previous result is unchanged.', 'error');
+      FCP.toast('Could not process that photo — previous result kept.');
+    });
+  }
+  function handleFile(file) {
+    try { FCP.validateImageFile(file); }
+    catch (e) { setStatus(e.message, 'error'); return; }
+    process(file);
+  }
+  dropzone.addEventListener('click', function () { fileInput.click(); });
+  dropzone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    FCP.fileInputReset(fileInput);
+    if (f) handleFile(f);
+  });
+  FCP.attachDropPaste(dropzone, handleFile);
+
+  $('#preset').addEventListener('change', function () {
+    $('#custom-size').classList.toggle('hidden', this.value !== 'custom');
+    render();
+  });
+  ['custom-w', 'custom-h'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', render);
+  });
+  FCP.$$('.swatch').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.bg = btn.getAttribute('data-bg');
+      FCP.$$('.swatch').forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      render();
+    });
+  });
+  $('#custom-color').addEventListener('input', function (e) {
+    state.bg = e.target.value;
+    FCP.$$('.swatch').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+    render();
+  });
+  [['zoom', '%'], ['pos-x', ''], ['pos-y', '']].forEach(function (pair) {
+    document.getElementById(pair[0]).addEventListener('input', function (e) {
+      document.getElementById(pair[0] + '-val').textContent = e.target.value + pair[1];
+      render();
+    });
+  });
+  $('#copies').addEventListener('change', render);
+
+  // Drag to position (mouse + touch via Pointer Events).
+  var dragging = null;
+  preview.addEventListener('pointerdown', function (e) {
+    if (!state.cutout) return;
+    dragging = { x: e.clientX, y: e.clientY,
+      sx: Number($('#pos-x').value), sy: Number($('#pos-y').value) };
+    preview.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  preview.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var r = preview.getBoundingClientRect();
+    var single = drawSingle();
+    // Convert drag pixels to slider units using current excess.
+    var dxPx = (e.clientX - dragging.x) * (preview.width / r.width);
+    var dyPx = (e.clientY - dragging.y) * (preview.height / r.height);
+    if (single.excessX >= 1) {
+      var vx = Math.max(-100, Math.min(100, dragging.sx + dxPx / (single.excessX / 2) * 100));
+      $('#pos-x').value = Math.round(vx);
+      $('#pos-x-val').textContent = Math.round(vx);
+    }
+    if (single.excessY >= 1) {
+      var vy = Math.max(-100, Math.min(100, dragging.sy + dyPx / (single.excessY / 2) * 100));
+      $('#pos-y').value = Math.round(vy);
+      $('#pos-y-val').textContent = Math.round(vy);
+    }
+    render();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    preview.addEventListener(ev, function () { dragging = null; });
+  });
+
+  function jpeg300(canvas) {
+    return FCP.canvasToBlob(canvas, 'image/jpeg', 0.95)
+      .then(function (b) { return FCP.setJpegDpi(b, 300); });
+  }
+  $('#dl-single').addEventListener('click', function () {
+    jpeg300(drawSingle().canvas).then(function (b) {
+      FCP.downloadBlob(b, 'passport-photo.jpg');
+      FCP.toast('Passport photo downloaded (' + FCP.formatBytes(b.size) + ', 300 DPI)');
+    }).catch(function (e) { setStatus(e.message, 'error'); });
+  });
+  $('#dl-sheet').addEventListener('click', function () {
+    var sheet = drawSheet(drawSingle());
+    if (!sheet.fits) { setStatus('That many copies do not fit on A4 at this size.', 'error'); return; }
+    jpeg300(sheet.canvas).then(function (b) {
+      FCP.downloadBlob(b, 'passport-sheet-a4.jpg');
+      FCP.toast('Sheet downloaded (' + FCP.formatBytes(b.size) + ', 300 DPI)');
+    }).catch(function (e) { setStatus(e.message, 'error'); });
+  });
+  $('#dl-pdf').addEventListener('click', function () {
+    var sheet = drawSheet(drawSingle());
+    if (!sheet.fits) { setStatus('That many copies do not fit on A4 at this size.', 'error'); return; }
+    jpeg300(sheet.canvas).then(function (b) { return b.arrayBuffer(); })
+      .then(function (buf) {
+        var pdf = FCP.makePdfFromJpeg(new Uint8Array(buf), 210, 297);
+        FCP.downloadBlob(pdf, 'passport-sheet-a4.pdf');
+        FCP.toast('PDF sheet downloaded (' + FCP.formatBytes(pdf.size) + ', exact A4)');
+      }).catch(function (e) { setStatus(e.message, 'error'); });
+  });
+
+  render();
+})();
 </script>
-<script src="lang.js"></script>
 </body>
 </html>

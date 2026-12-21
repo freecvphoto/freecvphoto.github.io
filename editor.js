@@ -1,60 +1,130 @@
-function setupEditor(o){
-  var mode="off",stack=[],base=null,prev=null,drawing=false,raf=0,cv=o.canvas,P=o.panel;
-  P.innerHTML='<label>Touch up</label>'
-   +'<div class="seg" id="emodes"><button type="button" data-m="off">Off</button><button type="button" data-m="erase">Erase</button><button type="button" data-m="restore">Restore</button></div>'
-   +'<label for="ebr">Brush size</label><input id="ebr" type="range" min="10" max="80" value="30">'
-   +'<div class="seg" style="margin-top:10px"><button type="button" id="eun">Undo</button><button type="button" id="ers">Reset</button></div>'
-   +'<p class="hint">Erase removes leftover background. Restore brings back a part that was removed by mistake. Choose Off to scroll the page.</p>';
-  var btns=P.querySelectorAll("[data-m]");
-  function setMode(m){
-    mode=m;
-    for(var i=0;i<btns.length;i++)btns[i].setAttribute("aria-pressed",btns[i].dataset.m===m);
-    cv.style.touchAction=m==="off"?"auto":"none";
-  }
-  for(var i=0;i<btns.length;i++)btns[i].onclick=function(){setMode(this.dataset.m)};
-  function copy(c){var n=document.createElement("canvas");n.width=c.width;n.height=c.height;n.getContext("2d").drawImage(c,0,0);return n}
-  function paste(c,s){var x=c.getContext("2d");x.save();x.globalCompositeOperation="source-over";x.clearRect(0,0,c.width,c.height);x.drawImage(s,0,0);x.restore()}
-  function req(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;o.redraw()})}
-  function soft(g){g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(.7,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)")}
-  function dab(x,y,r){
-    var p=o.person(),c=p.getContext("2d");
-    if(mode==="erase"){
-      var g=c.createRadialGradient(x,y,0,x,y,r);soft(g);
-      c.save();c.globalCompositeOperation="destination-out";c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore();
-    }else{
-      var d=Math.ceil(2*r),t=document.createElement("canvas");t.width=t.height=d;
-      var tc=t.getContext("2d");
-      tc.drawImage(o.orig(),x-r,y-r,d,d,0,0,d,d);
-      tc.globalCompositeOperation="destination-in";
-      var g2=tc.createRadialGradient(r,r,0,r,r,r);soft(g2);tc.fillStyle=g2;tc.fillRect(0,0,d,d);
-      c.save();c.globalCompositeOperation="source-over";c.drawImage(t,x-r,y-r);c.restore();
+/* Brush erase/restore editor. Undo stack capped at 5 snapshots;
+   large canvases are snapshotted downscaled to bound memory. Touch supported. */
+(function () {
+  'use strict';
+  window.FCP = window.FCP || {};
+  var MAX_UNDO = 5;
+  var SNAP_MAX = 1024; // max dimension of an undo snapshot
+
+  /**
+   * FCP.createBrushEditor(canvas, origCanvas, {brushSize})
+   * canvas shows the cutout; erase paints transparency, restore paints
+   * back pixels from origCanvas. Returns controller.
+   */
+  FCP.createBrushEditor = function (canvas, origCanvas, opts) {
+    opts = opts || {};
+    var ctx = canvas.getContext('2d');
+    var mode = 'erase';
+    var brushSize = opts.brushSize || 40;
+    var drawing = false;
+    var last = null;
+    var undoStack = [];
+
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Photo editor canvas. Use the erase or restore brush buttons, then drag on the photo.');
+    canvas.style.touchAction = 'none';
+    canvas.style.cursor = 'crosshair';
+
+    function snapshot() {
+      var scale = Math.min(1, SNAP_MAX / Math.max(canvas.width, canvas.height));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(canvas.width * scale));
+      c.height = Math.max(1, Math.round(canvas.height * scale));
+      c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+      undoStack.push(c);
+      while (undoStack.length > MAX_UNDO) undoStack.shift();
     }
-  }
-  function pt(e){
-    var r=cv.getBoundingClientRect(),sx=cv.width/r.width,sy=cv.height/r.height;
-    var m=o.map((e.clientX-r.left)*sx,(e.clientY-r.top)*sy);
-    var rad=Math.max(1,(+P.querySelector("#ebr").value)*sx*m.k);
-    return{x:m.x,y:m.y,r:rad};
-  }
-  cv.addEventListener("pointerdown",function(e){
-    if(mode==="off"||!o.person())return;
-    e.preventDefault();
-    stack.push(copy(o.person()));if(stack.length>8)stack.shift();
-    drawing=true;prev=pt(e);dab(prev.x,prev.y,prev.r);req();
-    try{cv.setPointerCapture(e.pointerId)}catch(x){}
-  });
-  cv.addEventListener("pointermove",function(e){
-    if(!drawing)return;
-    e.preventDefault();
-    var n=pt(e),dx=n.x-prev.x,dy=n.y-prev.y,dist=Math.sqrt(dx*dx+dy*dy),step=Math.max(1,n.r/4),k=Math.max(1,Math.ceil(dist/step));
-    for(var i=1;i<=k;i++)dab(prev.x+dx*i/k,prev.y+dy*i/k,n.r);
-    prev=n;req();
-  });
-  function stop(){drawing=false;req()}
-  cv.addEventListener("pointerup",stop);
-  cv.addEventListener("pointercancel",stop);
-  P.querySelector("#eun").onclick=function(){if(stack.length){paste(o.person(),stack.pop());o.redraw()}};
-  P.querySelector("#ers").onclick=function(){if(base){paste(o.person(),base);stack=[];o.redraw()}};
-  setMode("off");
-  return{load:function(){base=copy(o.person());stack=[];setMode("off")}};
-}
+
+    function pos(e) {
+      var r = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - r.left) * (canvas.width / r.width),
+        y: (e.clientY - r.top) * (canvas.height / r.height)
+      };
+    }
+
+    function stamp(p) {
+      var radius = brushSize / 2 * (canvas.width / Math.max(1, canvas.getBoundingClientRect().width));
+      radius = Math.max(1, radius);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      ctx.clip();
+      if (mode === 'erase') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0,0,0,1)';
+        ctx.fillRect(p.x - radius, p.y - radius, radius * 2, radius * 2);
+      } else if (origCanvas) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(origCanvas, 0, 0, canvas.width, canvas.height);
+      }
+      ctx.restore();
+    }
+
+    function line(from, to) {
+      var dist = Math.hypot(to.x - from.x, to.y - from.y);
+      var steps = Math.max(1, Math.ceil(dist / 4));
+      for (var i = 0; i <= steps; i++) {
+        stamp({ x: from.x + (to.x - from.x) * i / steps, y: from.y + (to.y - from.y) * i / steps });
+      }
+    }
+
+    function down(e) {
+      e.preventDefault();
+      snapshot();
+      drawing = true;
+      last = pos(e);
+      stamp(last);
+      if (canvas.setPointerCapture && e.pointerId != null) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    }
+    function move(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      var p = pos(e);
+      line(last, p);
+      last = p;
+      if (opts.onChange) opts.onChange();
+    }
+    function up() {
+      if (drawing && opts.onChange) opts.onChange();
+      drawing = false; last = null;
+    }
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+
+    return {
+      setMode: function (m) { mode = m === 'restore' ? 'restore' : 'erase'; },
+      getMode: function () { return mode; },
+      setBrushSize: function (n) { brushSize = Math.max(2, Math.min(300, Number(n) || 40)); },
+      getBrushSize: function () { return brushSize; },
+      canUndo: function () { return undoStack.length > 0; },
+      undo: function () {
+        var snap = undoStack.pop();
+        if (!snap) return false;
+        ctx.save();
+        ctx.globalCompositeOperation = 'copy';
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(snap, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        if (opts.onChange) opts.onChange();
+        return true;
+      },
+      reset: function (newOrig) {
+        if (newOrig) origCanvas = newOrig;
+        undoStack = [];
+      },
+      setOriginal: function (c) { origCanvas = c; },
+      destroy: function () {
+        canvas.removeEventListener('pointerdown', down);
+        canvas.removeEventListener('pointermove', move);
+        canvas.removeEventListener('pointerup', up);
+        canvas.removeEventListener('pointercancel', up);
+        undoStack = [];
+      }
+    };
+  };
+})();

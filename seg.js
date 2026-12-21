@@ -1,65 +1,157 @@
-const CDN="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-const MODEL="https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
-let seg;
-async function load(){
-  if(seg)return seg;
-  const m=await import(CDN+"/+esm");
-  const v=await m.FilesetResolver.forVisionTasks(CDN+"/wasm");
-  seg=await m.ImageSegmenter.createFromOptions(v,{baseOptions:{modelAssetPath:MODEL},runningMode:"IMAGE",outputConfidenceMasks:true,outputCategoryMask:false});
-  return seg;
-}
-function loadImage(file){
-  return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});
-}
-async function cutout(img){
-  const s=await load();
-  const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
-  const W=Math.round(img.naturalWidth*k),H=Math.round(img.naturalHeight*k);
-  const src=document.createElement("canvas");src.width=W;src.height=H;
-  src.getContext("2d").drawImage(img,0,0,W,H);
-  cutout.orig=src;
-  const r=s.segment(src);
-  const w=r.confidenceMasks[0].width,h=r.confidenceMasks[0].height;
-  const arr=r.confidenceMasks.map(m=>Float32Array.from(m.getAsFloat32Array()));
-  r.close&&r.close();
-  // pick the mask where the centre of the photo is "person" and the border is "background"
-  const sc=a=>{let c=0,cn=0,b=0,bn=0;
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=a[y*w+x];
-      if(x>w*.3&&x<w*.7&&y>h*.3&&y<h*.7){c+=v;cn++}else if(x<w*.1||x>w*.9||y<h*.1){b+=v;bn++}}
-    return c/cn-b/bn};
-  let bi=0,bs=-9;arr.forEach((a,i)=>{const v=sc(a);if(v>bs){bs=v;bi=i}});
-  const a=arr[bi],inv=bs<0;
-  const mc=document.createElement("canvas");mc.width=w;mc.height=h;
-  const mx=mc.getContext("2d"),md=mx.createImageData(w,h);
-  for(let i=0;i<w*h;i++){let p=inv?1-a[i]:a[i];p=Math.min(1,Math.max(0,(p-.3)/.4));md.data[i*4+3]=p*255}
-  mx.putImageData(md,0,0);
-  const out=document.createElement("canvas");out.width=W;out.height=H;
-  const o=out.getContext("2d");
-  o.drawImage(src,0,0);
-  o.globalCompositeOperation="destination-in";
-  o.imageSmoothingEnabled=true;o.imageSmoothingQuality="high";
-  o.drawImage(mc,0,0,W,H);
-  o.globalCompositeOperation="source-over";
-  return out;
-}
-function withBg(c,color){
-  const o=document.createElement("canvas");o.width=c.width;o.height=c.height;
-  const x=o.getContext("2d");
-  if(color){x.fillStyle=color;x.fillRect(0,0,o.width,o.height)}
-  x.drawImage(c,0,0);return o;
-}
-function swatches(box,list,pick){
-  const bs=[];
-  const set=(c,b)=>{bs.forEach(x=>x.setAttribute("aria-pressed",x===b));pick(c)};
-  list.forEach(([n,c])=>{
-    const b=document.createElement("button");b.type="button";b.title=n;b.setAttribute("aria-label",n);
-    b.style.background=c||"repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/12px 12px";
-    b.onclick=()=>set(c,b);bs.push(b);box.append(b);
-  });
-  const i=document.createElement("input");i.type="color";i.title="Custom color";i.setAttribute("aria-label","Custom color");
-  i.oninput=()=>set(i.value,null);box.append(i);
-  set(list[0][1],bs[0]);
-}
-function save(canvas,name,type){
-  const a=document.createElement("a");a.download=name;a.href=canvas.toDataURL(type,.95);a.click();
-}
+/* Background removal with MediaPipe ImageSegmenter (pinned version, jsDelivr).
+   Shared loading promise, timeout + one retry, person-category mask,
+   coverage check, optional invert, max-dimension cap, race-token support.
+   The photo itself is processed locally and never uploaded. */
+(function () {
+  'use strict';
+  window.FCP = window.FCP || {};
+  var VERSION = '0.10.14';
+  var BUNDLE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + VERSION + '/vision_bundle.mjs';
+  var WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + VERSION + '/wasm';
+  var MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
+  // selfie_multiclass categories: 0 background, 1 hair, 2 body-skin, 3 face-skin, 4 clothes, 5 others.
+  var PERSON_CATEGORIES = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 };
+
+  var segmenterPromise = null;
+
+  function withTimeout(promise, ms, label) {
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        setTimeout(function () { reject(new Error(label + ' timed out. Check your connection and try again.')); }, ms);
+      })
+    ]);
+  }
+
+  function loadSegmenterOnce(onStatus) {
+    if (onStatus) onStatus('Loading AI model (first time only)… / AI মডেল লোড হচ্ছে…');
+    return withTimeout(import(/* @vite-ignore */ BUNDLE), 45000, 'AI library download')
+      .then(function (vision) {
+        return withTimeout(vision.FilesetResolver.forVisionTasks(WASM), 45000, 'AI runtime download')
+          .then(function (fileset) {
+            return withTimeout(vision.ImageSegmenter.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
+              runningMode: 'IMAGE',
+              outputCategoryMask: true,
+              outputConfidenceMasks: false
+            }), 60000, 'AI model download');
+          })
+          .catch(function (gpuErr) {
+            // GPU delegate unavailable on some devices: retry on CPU once.
+            return vision.FilesetResolver.forVisionTasks(WASM).then(function (fileset) {
+              return vision.ImageSegmenter.createFromOptions(fileset, {
+                baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
+                runningMode: 'IMAGE',
+                outputCategoryMask: true,
+                outputConfidenceMasks: false
+              });
+            });
+          });
+      });
+  }
+
+  function getSegmenter(onStatus) {
+    if (!segmenterPromise) {
+      segmenterPromise = loadSegmenterOnce(onStatus).catch(function (firstErr) {
+        if (onStatus) onStatus('Retrying AI model download…');
+        return loadSegmenterOnce(onStatus).catch(function () {
+          segmenterPromise = null; // allow a later manual retry
+          throw firstErr;
+        });
+      });
+    }
+    return segmenterPromise;
+  }
+
+  function isStale(opts) {
+    if (!opts) return false;
+    if (typeof opts.isStale === 'function') return !!opts.isStale(opts.token);
+    return false;
+  }
+  function staleError() {
+    var e = new Error('Superseded by a newer photo.');
+    e.code = 'STALE';
+    return e;
+  }
+
+  /**
+   * FCP.cutout(file, {onStatus, token, isStale, invert, maxDimension})
+   * -> Promise<{canvas, origCanvas, coverage, warning, width, height}>
+   * canvas = person on transparency; origCanvas = (possibly downscaled) original.
+   */
+  FCP.cutout = function (file, opts) {
+    opts = opts || {};
+    var onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : null;
+    var maxDim = opts.maxDimension || 2048;
+    if (isStale(opts)) return Promise.reject(staleError());
+
+    return FCP.loadImageFile(file).then(function (loaded) {
+      var scale = Math.min(1, maxDim / Math.max(loaded.width, loaded.height));
+      var w = Math.max(1, Math.round(loaded.width * scale));
+      var h = Math.max(1, Math.round(loaded.height * scale));
+      var orig = document.createElement('canvas');
+      orig.width = w; orig.height = h;
+      orig.getContext('2d').drawImage(loaded.source, 0, 0, w, h);
+      loaded.close(); // revokes object URL / closes bitmap
+
+      return getSegmenter(onStatus).then(function (segmenter) {
+        if (isStale(opts)) throw staleError();
+        if (onStatus) onStatus('Removing background… / ব্যাকগ্রাউন্ড সরানো হচ্ছে…');
+        return new Promise(function (resolve, reject) {
+          try {
+            segmenter.segment(orig, function (result) {
+              try {
+                if (isStale(opts)) { reject(staleError()); return; }
+                if (!result || !result.categoryMask) {
+                  reject(new Error('Background removal returned no result. Please try another photo.'));
+                  return;
+                }
+                var mask = result.categoryMask;
+                var mw = mask.width, mh = mask.height;
+                var cats = mask.getAsUint8Array();
+                // Build alpha at mask resolution, then scale to photo size.
+                var maskCanvas = document.createElement('canvas');
+                maskCanvas.width = mw; maskCanvas.height = mh;
+                var mctx = maskCanvas.getContext('2d');
+                var img = mctx.createImageData(mw, mh);
+                var personCount = 0;
+                for (var i = 0; i < cats.length; i++) {
+                  var person = !!PERSON_CATEGORIES[cats[i]];
+                  if (person) personCount++;
+                  var alpha = person ? 255 : 0;
+                  if (opts.invert) alpha = 255 - alpha;
+                  var j = i * 4;
+                  img.data[j] = 255; img.data[j + 1] = 255; img.data[j + 2] = 255;
+                  img.data[j + 3] = alpha;
+                }
+                mctx.putImageData(img, 0, 0);
+                var coverage = cats.length ? personCount / cats.length : 0;
+
+                var out = document.createElement('canvas');
+                out.width = w; out.height = h;
+                var ctx = out.getContext('2d');
+                ctx.drawImage(orig, 0, 0);
+                ctx.globalCompositeOperation = 'destination-in';
+                ctx.imageSmoothingEnabled = true;
+                ctx.drawImage(maskCanvas, 0, 0, w, h);
+                ctx.globalCompositeOperation = 'source-over';
+                if (mask.close) mask.close();
+
+                var warning = null;
+                if (coverage < 0.02) {
+                  warning = 'No clear person was found in this photo. Try a clearer photo, or use “Invert mask” / brush touch-up. / ছবিতে স্পষ্ট মানুষ পাওয়া যায়নি।';
+                } else if (coverage > 0.97) {
+                  warning = 'Almost the whole photo was kept as “person”. The background may not have been removed — try “Invert mask” or brush touch-up.';
+                }
+                resolve({ canvas: out, origCanvas: orig, coverage: coverage,
+                  warning: warning, width: w, height: h });
+              } catch (e) { reject(e); }
+            });
+          } catch (e) { reject(e); }
+        });
+      });
+    });
+  };
+
+  FCP.SEG_VERSION = VERSION;
+})();

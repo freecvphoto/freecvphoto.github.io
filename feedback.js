@@ -1,33 +1,106 @@
-(function(){
-var FORM="https://docs.google.com/forms/d/e/1FAIpQLSfDH0gTHT5Y92cEo4vHKgEBasscsN3soqBlL6fcyLU_V0nuQw/formResponse";
-var shown=false;
-function seen(){try{return sessionStorage.getItem("fbk")}catch(e){return null}}
-function mark(){try{sessionStorage.setItem("fbk","1")}catch(e){}}
-window.sendFeedback=function(text,email){
-  var b=new URLSearchParams();
-  b.append("entry.613848829",text);
-  b.append("entry.337256881",email||"");
-  return fetch(FORM,{method:"POST",mode:"no-cors",body:b});
-};
-window.askFeedback=function(){
-  if(shown||seen())return;
-  shown=true;mark();
-  var st=document.createElement("style");
-  st.textContent=".fbk{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:3px solid #1f6f8b;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(27,42,65,.18);color:#1b2a41;font:16px/1.5 system-ui,sans-serif}.fbk .in{max-width:640px;margin:0 auto}.fbk strong{display:block;margin-bottom:6px}.fbk textarea,.fbk input{width:100%;font:inherit;padding:10px;margin:0 0 8px;border:1px solid #cfd9e3;border-radius:6px;box-sizing:border-box;background:#fff;color:#1b2a41}.fbk button{font:inherit;cursor:pointer;border-radius:6px;padding:10px 16px;border:1px solid #1f6f8b;background:#fff;color:#1f6f8b;margin-right:8px}.fbk button.go{background:#1f6f8b;color:#fff;font-weight:700}.fbk small{display:block;margin-top:8px;color:#5b6b7f;font-size:.85rem}@media print{.fbk{display:none}}";
-  document.head.appendChild(st);
-  var d=document.createElement("div");
-  d.className="fbk";d.setAttribute("role","dialog");d.setAttribute("aria-label","Feedback");
-  d.innerHTML='<div class="in"><strong>Did this help? Tell us what you think (optional)</strong><textarea id="fbt" rows="3" placeholder="Your feedback or idea"></textarea><input id="fbe" type="email" placeholder="Email (optional, only if you want a reply)"><button class="go" type="button" id="fbs">Send</button><button type="button" id="fbn">No thanks</button><small>Sent through Google Forms. <a href="privacy.html">Privacy Policy</a></small></div>';
-  document.body.appendChild(d);
-  function done(msg){d.querySelector(".in").textContent=msg;setTimeout(function(){d.remove()},3000)}
-  d.querySelector("#fbn").onclick=function(){d.remove()};
-  d.querySelector("#fbs").onclick=function(){
-    var t=d.querySelector("#fbt"),e=d.querySelector("#fbe"),s=d.querySelector("#fbs");
-    if(!t.value.trim()){t.focus();return}
-    s.disabled=true;
-    window.sendFeedback(t.value.trim(),e.value.trim())
-      .then(function(){done("Thank you! Your feedback was sent.")})
-      .catch(function(){done("Sorry, could not send. Please try again later.")});
+/* Feedback: non-blocking banner, honest delivery wording, duplicate cooldown.
+   Posts to Google Forms with no-cors: delivery CANNOT be confirmed, and we say so. */
+(function () {
+  'use strict';
+  window.FCP = window.FCP || {};
+  // TODO(owner): replace with the real Google Form action + entry IDs.
+  var FORM_ACTION = 'https://docs.google.com/forms/d/e/REPLACE_WITH_FORM_ID/formResponse';
+  var ENTRY_TEXT = 'entry.1111111111';
+  var ENTRY_EMAIL = 'entry.2222222222';
+  var COOLDOWN_MS = 60000;
+  var lastSentAt = 0;
+  try { lastSentAt = Number(localStorage.getItem('fcp-feedback-at') || 0); } catch (e) {}
+
+  function toast(m) { if (FCP.toast) FCP.toast(m); }
+
+  FCP.sendFeedback = function (text, email) {
+    text = (text || '').trim();
+    email = (email || '').trim();
+    if (!text) return Promise.reject(new Error('Please write your feedback first. / আগে আপনার মতামত লিখুন।'));
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      return Promise.reject(new Error('That email address does not look valid. / ইমেইল ঠিকানা সঠিক মনে হচ্ছে না।'));
+    }
+    var now = Date.now();
+    if (now - lastSentAt < COOLDOWN_MS) {
+      var secs = Math.ceil((COOLDOWN_MS - (now - lastSentAt)) / 1000);
+      return Promise.reject(new Error('Please wait ' + secs + ' seconds before sending again. / আবার পাঠানোর আগে ' + secs + ' সেকেন্ড অপেক্ষা করুন।'));
+    }
+    var body = new URLSearchParams();
+    body.set(ENTRY_TEXT, text);
+    if (email) body.set(ENTRY_EMAIL, email);
+    lastSentAt = now;
+    try { localStorage.setItem('fcp-feedback-at', String(now)); } catch (e) {}
+    return fetch(FORM_ACTION, { method: 'POST', mode: 'no-cors', body: body })
+      .then(function () {
+        // no-cors responses are opaque: we honestly cannot confirm delivery.
+        return 'Feedback submission attempted. Your browser cannot confirm delivery — thank you for writing. / মতামত পাঠানোর চেষ্টা করা হয়েছে; পৌঁছেছে কিনা নিশ্চিত করা যায় না। ধন্যবাদ।';
+      })
+      .catch(function () {
+        lastSentAt = 0;
+        try { localStorage.removeItem('fcp-feedback-at'); } catch (e) {}
+        throw new Error('Feedback could not be submitted (network error). Please try again later. / মতামত পাঠানো যায়নি, পরে আবার চেষ্টা করুন।');
+      });
   };
-};
+
+  function openBanner() {
+    closeBanner();
+    var prevFocus = document.activeElement;
+    var box = document.createElement('section');
+    box.className = 'feedback-banner';
+    box.id = 'fcp-feedback';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Send feedback');
+    var h = document.createElement('h2'); h.textContent = '💬 Feedback / মতামত'; h.style.marginTop = '0';
+    var label = document.createElement('label');
+    label.htmlFor = 'fcp-feedback-text'; label.textContent = 'Your feedback';
+    var ta = document.createElement('textarea');
+    ta.id = 'fcp-feedback-text'; ta.maxLength = 2000;
+    var emailLabel = document.createElement('label');
+    emailLabel.htmlFor = 'fcp-feedback-email'; emailLabel.textContent = 'Email (optional)';
+    var email = document.createElement('input');
+    email.type = 'email'; email.id = 'fcp-feedback-email'; email.autocomplete = 'email';
+    var status = document.createElement('p');
+    status.className = 'status'; status.setAttribute('aria-live', 'polite');
+    var row = document.createElement('div'); row.className = 'btn-row';
+    var send = document.createElement('button');
+    send.type = 'button'; send.className = 'btn btn-primary'; send.textContent = 'Send';
+    var close = document.createElement('button');
+    close.type = 'button'; close.className = 'btn'; close.textContent = 'Close ✕';
+    close.setAttribute('aria-label', 'Close feedback');
+    function dismiss() {
+      closeBanner();
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+    }
+    close.addEventListener('click', dismiss);
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.stopPropagation(); dismiss(); }
+    });
+    send.addEventListener('click', function () {
+      send.disabled = true;
+      status.className = 'status'; status.textContent = 'Sending…';
+      FCP.sendFeedback(ta.value, email.value).then(function (msg) {
+        status.textContent = msg;
+        ta.value = ''; email.value = '';
+        toast(msg);
+      }).catch(function (err) {
+        status.className = 'status error'; status.textContent = err.message;
+      }).then(function () { send.disabled = false; });
+    });
+    row.appendChild(send); row.appendChild(close);
+    [h, label, ta, emailLabel, email, status, row].forEach(function (n) { box.appendChild(n); });
+    document.body.appendChild(box);
+    ta.focus();
+  }
+  function closeBanner() {
+    var old = document.getElementById('fcp-feedback');
+    if (old) old.remove();
+  }
+  FCP.openFeedback = openBanner;
+  FCP.closeFeedback = closeBanner;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-feedback-open]').forEach(function (btn) {
+      btn.addEventListener('click', openBanner);
+    });
+  });
 })();

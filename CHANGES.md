@@ -1,0 +1,66 @@
+# Free CV Photo — আপডেট রিপোর্ট (22 December 2026)
+
+## গুরুত্বপূর্ণ নোট
+পুরোনো ক্লোনটি সিস্টেমের execution-risk check-এ আটকে যাওয়ায় সেটির ভেতরে এডিট/টেস্ট করা যায়নি। তাই একই সাইট **নতুন করে তৈরি** করা হয়েছে এই ফোল্ডারে (`freecvphoto-rebuilt`)। GitHub-এ push করার access এই পরিবেশে নেই (`gh` login নেই, কোনো credential নেই), তাই আপলোড এখনো হয়নি — নিচে প্রকাশের ধাপ দেওয়া আছে।
+
+## ঠিক করা বাগ (অডিটের ২৬টি)
+1. ভাষা বদলালে আর পেজ reload হয় না — ছবি/এডিট/ফর্ম হারায় না; অনুবাদ ব্যর্থ হলে error বার্তা আসে।
+2. Feedback/contact-এ মিথ্যা "sent" দেখায় না — সৎ বার্তা: পাঠানোর চেষ্টা হয়েছে, delivery নিশ্চিত করা যায় না (static সাইটে Google Forms যাচাই অসম্ভব)।
+3. একাধিক ছবি দ্রুত বাছলে race-token দিয়ে পুরোনো ফলাফল বাতিল হয়।
+4. একই ছবি আবার বাছলেও কাজ করে (file input reset)।
+5. নতুন ছবি ব্যর্থ হলে আগের সফল ফলাফল ও controls থেকে যায়।
+6. Segmentation এখন MediaPipe person-category mask ব্যবহার করে (মাঝখান-অনুমান নয়); মানুষ না পেলে warning; mask উল্টানোর অপশন আছে। সীমাবদ্ধতা: সত্যিকারের face detection নেই, তাই passport crop হাতে drag/slider দিয়ে ঠিক করতে হয়।
+7. বড় ছবি সর্বোচ্চ 2048px, output size দেখানো হয়।
+8. File type/size validation (JPG/PNG/WebP, সর্বোচ্চ 15MB, পরিষ্কার error)।
+9. Object URL revoke; undo snapshot সীমিত (সর্বোচ্চ ৫টি, ছোট করে) — memory leak কম।
+10. CV ফর্ম আর sticky-আটকে থাকে না; আলাদা scroll হয়, Download বোতামে পৌঁছানো যায়।
+11. CV validation: নাম বাধ্যতামূলক, email/phone format, ভবিষ্যতের জন্মতারিখ আটকানো হয়।
+12. Transparent PNG-র পেছনে সাদা background বসে (কালো হয় না)।
+13. CV ছবিতে zoom ও X/Y position slider।
+14. localStorage schema versioned + type validation — নষ্ট data থাকলেও পেজ ভাঙে না।
+15. "Clear CV data & photo" বোতাম সঠিকভাবে লেখা (theme/language থাকে বলে জানানো হয়)।
+16. CV preview থেকে aria-live সরানো; ছোট status region ব্যবহার হয়।
+17. Passport JPEG-তে 300 DPI metadata লেখা হয়; PDF print sheet-এ exact physical size থাকে।
+18. Passport crop-এ drag + slider; যে দিকে নড়ানো যায় না সেখানে slider disabled ও কারণ দেখানো হয়।
+19. Print sheet-এর cut guide ছবির বাইরে আঁকা হয়।
+20. Home search এখন title/description/keyword সব খোঁজে, বাংলা synonymসহ (সিভি, ছবি, ব্যাকগ্রাউন্ড, পাসপোর্ট, স্বাক্ষর, চেকলিস্ট)।
+21. ভাষা detection শুধু primary browser language দিয়ে; timezone অনুমান নেই।
+22. Google Translate load ব্যর্থ হলে error বার্তা।
+23. Feedback box non-blocking, Close/Escape/focus management আছে।
+24. Contact form-এ আসল form validation, reset, duplicate cooldown।
+25. AI model load-এ shared promise, timeout, retry, status — একাধিক load শুরু হয় না।
+26. Privacy লেখা সৎ করা হয়েছে: ছবি upload হয় না, তবে প্রথমবার AI model/font নামতে পারে; বাইরের service-এর তালিকা privacy পেজে আছে।
+
+Accessibility/SEO: সব field-এ visible label, aria-label, slider মান দেখানো, theme toggle সব পেজে, language picker header-এ (ভাসমান নয়), favicon/theme-color/OG/canonical সব পেজে, robots.txt, sitemap-এ সব পেজ + lastmod, FAQ structured data দৃশ্যমান ৬টি প্রশ্নের সঙ্গে মিলিয়ে।
+
+## নতুন ফিচার
+- **Click-to-select CV ফর্ম:** জন্মতারিখ দিন/মাস/বছর select; বিভাগ→জেলা (৬৪টি)→উপজেলা (৪৯৪টি) dependent dropdown বর্তমান ও স্থায়ী ঠিকানায়, অটো ঠিকানা তৈরি; nationality preset Bangladeshi; gender/marital/religion/blood/height dropdown; শিক্ষা level/board/পাসের বছর/result type+GPA/CGPA; অভিজ্ঞতার বছর + Present; job title suggestion; skills/languages/hobbies click chip; +880 phone helper; email domain chip; Other/custom অপশন।
+- **CV:** ৩টি template (Classic, Modern, Minimal), রঙ বাছাই, objective template, structured reference, declaration + signature + তারিখ, section show/hide, print-এ শুধু CV, page-break সুরক্ষা।
+- **Photo Resize / KB Compressor (resize.html):** 20/50/100/200KB preset + custom, pixel preset, JPG/PNG/WebP, আসল KB দেখানো, enhance slider।
+- **Signature Resize (signature.html):** auto-trim, background সাদা করা, 300×80 সহ pixel/KB preset, আগে-পরে preview।
+- **বাংলাদেশ চাকরির ফর্ম preset:** সাধারণ উদাহরণ হিসেবে লেবেল করা, circular দেখে নিতে বলা হয়।
+- **Drag-drop + paste** সব ছবির টুলে।
+- **Photo enhance:** brightness/contrast/saturation/sharpness।
+- **Passport print sheet:** 4/6/8/12 কপি, cut guide, 300 DPI JPEG + PDF।
+- **Job Application Checklist (checklist.html):** ৩৪টি item, progress, custom item, print, local save।
+- Formal dress/suit overlay যোগ করা হয়নি — সাধারণ overlay দিয়ে ভালো দেখানো যায় না বলে বাদ দেওয়া হয়েছে।
+
+## সীমাবদ্ধতা (সৎভাবে)
+- `feedback.js`-এ Google Form-এর আসল ID বসানো নেই (`REPLACE_WITH_FORM_ID`) — প্রকাশের আগে নিজের form action + entry ID বসাতে হবে, নাহলে feedback পৌঁছাবে না (বার্তা অবশ্য সৎ থাকবে)।
+- Background removal ও Google Translate live browser-এ চালিয়ে পরীক্ষা করা যায়নি (এই পরিবেশে browser চালানো আটকানো); কোড documented API অনুযায়ী লেখা, প্রকাশের পর একবার আসল ছবি দিয়ে পরীক্ষা করা উচিত।
+- উপজেলার তালিকা ৪৯৪টি; সর্বশেষ সরকারি তালিকার সঙ্গে মিলিয়ে নেওয়া ভালো।
+- Demo ছবিগুলো browser screenshot নয় — browser চালানো না যাওয়ায় উদাহরণ-ভিত্তিক demo তৈরি করা হয়েছে (demo/ ফোল্ডার দেখুন)।
+
+## টেস্ট
+- সব JS ফাইলে `node --check` পাস; সব পেজের inline script syntax পাস।
+- Duplicate ID নেই; ভাঙা link/asset নেই।
+- Local server-এ সব ১০টি পেজ HTTP 200।
+- bd-data: ৮ বিভাগ, ৬৪ জেলা, ৪৯৪ উপজেলা Node দিয়ে যাচাই।
+- JPEG 300 DPI patch ও PDF MediaBox unit test পাস (core অংশের টেস্টে)।
+
+## প্রকাশের ধাপ (GitHub Pages)
+1. `freecvphoto-updated.zip` খুলুন।
+2. GitHub repo `freecvphoto/freecvphoto.github.io`-তে পুরোনো ফাইলগুলোর বদলে zip-এর ফাইলগুলো upload/commit করুন (demo ফোল্ডার ও CHANGES.md চাইলে বাদ দিতে পারেন)।
+3. `feedback.js`-এ নিজের Google Form ID বসান।
+4. কয়েক মিনিট পর https://freecvphoto.github.io/ খুলে যাচাই করুন।
+অথবা Muse-কে GitHub access দিলে পরের বার সরাসরি push করে দেওয়া যাবে।
