@@ -84,6 +84,12 @@ section.cv-sec{break-inside:avoid}
 #cvSheet.cv-bn,#cvSheet.template-minimal.cv-bn{font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
 #cvSheet.cv-bn h2{text-transform:none;letter-spacing:0}
 .bn-font{font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+.chooser{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:18px 0}
+.chooser-card{border:2px solid var(--accent);border-radius:16px;padding:26px 20px;text-align:center;cursor:pointer;background:transparent;color:inherit;font:inherit;width:100%}
+.chooser-card:hover,.chooser-card:focus{outline:3px solid var(--accent);outline-offset:2px}
+.chooser-card .big{font-size:26px;font-weight:800;display:block;margin:8px 0}
+.chooser-card .flag{font-size:40px;display:block}
+.chooser-card .go{display:inline-block;margin-top:14px;background:var(--accent);color:#fff;border-radius:999px;padding:9px 22px;font-weight:700}
 /* Modern sidebar */
 #cvSheet.template-modern{padding:0;display:grid;grid-template-columns:68mm 1fr}
 #cvSheet.template-modern .side{background:var(--accent);color:#fff;padding:14mm 9mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -122,21 +128,47 @@ section.cv-sec{break-inside:avoid}
   </nav>
 </header>
 <main>
-  <h1>Free CV Maker — English CV / <span class="bn-font">বাংলা CV</span></h1>
-  <p>Click and select — typing is optional for most fields. Your CV data and photo stay on this device only (localStorage); nothing is uploaded. / আপনার তথ্য এই ডিভাইসেই থাকে, কোথাও আপলোড হয় না।</p>
+  <h1 id="pageTitle">Free CV Maker</h1>
+  <p id="pageIntro">Click and select — typing is optional for most fields. Your CV data and photo stay on this device only; nothing is uploaded.</p>
   <p id="status" role="status" aria-live="polite"></p>
-  <div class="cv-lang-bar" role="group" aria-label="CV language / সিভির ভাষা">
-    <strong>CV Language / সিভির ভাষা:</strong>
-    <div class="seg">
-      <button type="button" id="cvLangEn" aria-pressed="true">English CV</button>
-      <button type="button" id="cvLangBn" class="bn-font" aria-pressed="false">বাংলা CV</button>
+  <section id="cvChooser" aria-label="Choose CV type">
+    <div class="chooser">
+      <button type="button" class="chooser-card bn-font" id="chooseBn">
+        <span class="flag" aria-hidden="true">🇧🇩</span>
+        <span class="big">বাংলা সিভি</span>
+        <span>সম্পূর্ণ বাংলায় সিভি তৈরি করুন। বিভাগ, জেলা, উপজেলা — সব ক্লিক করে বসান।</span>
+        <span class="go">শুরু করুন →</span>
+      </button>
+      <button type="button" class="chooser-card" id="chooseEn">
+        <span class="flag" aria-hidden="true">🇧🇩</span>
+        <span class="big">English CV</span>
+        <span>Make your CV fully in English, with Bangladesh division, district and upazila pickers.</span>
+        <span class="go">Start →</span>
+      </button>
+      <button type="button" class="chooser-card" id="chooseIntl">
+        <span class="flag" aria-hidden="true">🌍</span>
+        <span class="big">International CV</span>
+        <span>For other countries: set your own country, city, phone code, date format and sections.</span>
+        <span class="go">Start →</span>
+      </button>
     </div>
-    <label class="check" style="margin:0"><input type="checkbox" id="bnNumerals" checked> <span class="bn-font">বাংলা সংখ্যা (০১২৩)</span></label>
+  </section>
+  <div id="makerWrap" hidden>
+  <div class="cv-lang-bar" role="group" aria-label="CV language">
+    <strong id="langBarLabel">CV Language:</strong>
+    <div class="seg">
+      <button type="button" id="cvLangBn" class="bn-font" aria-pressed="false">বাংলা সিভি</button>
+      <button type="button" id="cvLangEn" aria-pressed="true">English CV</button>
+      <button type="button" id="cvLangIntl" aria-pressed="false">🌍 International</button>
+    </div>
+    <label class="check" style="margin:0" id="bnNumeralsWrap"><input type="checkbox" id="bnNumerals" checked> <span class="bn-font">বাংলা সংখ্যা (০১২৩)</span></label>
+    <button type="button" class="btn secondary" id="backToChooser">Change CV type</button>
   </div>
   <div class="layout">
   <div class="form-col">
   <form id="cvForm" novalidate>
-    <fieldset><legend>Photo / ছবি</legend>
+    <fieldset id="photoFieldset"><legend>Photo / ছবি</legend>
+      <label class="check"><input type="checkbox" id="showPhoto" checked> <span id="showPhotoLabel">Show photo on CV</span></label>
       <div id="dropZone" tabindex="0" role="button" aria-label="Add photo: click, drop an image, or paste">
         Click, drop, or paste (Ctrl+V) your photo here<br><span class="hint">JPG/PNG/WebP, max 10 MB. Transparent areas become white.</span>
       </div>
@@ -165,7 +197,7 @@ section.cv-sec{break-inside:avoid}
         <button type="button" class="btn secondary" id="phonePrefix">+880</button>
         <input id="phone" type="tel" autocomplete="tel" placeholder="01XXXXXXXXX">
       </div>
-      <span class="hint">Tap +880 to add the Bangladesh country code.</span>
+      <span class="hint" id="phoneHint">Tap +880 to add the Bangladesh country code.</span>
       <span class="err" data-err="phone"></span>
       <label>Date of birth / জন্ম তারিখ</label>
       <div class="row3">
@@ -176,22 +208,33 @@ section.cv-sec{break-inside:avoid}
       <div class="row">
         <div><label for="gender">Gender</label><select id="gender"><option value="">Select…</option><option>Male</option><option>Female</option><option>Other</option></select></div>
         <div><label for="marital">Marital status</label><select id="marital"><option value="">Select…</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option></select></div>
-        <div><label for="religion">Religion</label><select id="religion"><option value="">Select…</option><option>Islam</option><option>Hinduism</option><option>Buddhism</option><option>Christianity</option><option>Other</option></select></div>
-        <div><label for="blood">Blood group</label><select id="blood"><option value="">Select…</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
-        <div><label for="height">Height</label><select id="height"><option value="">Select…</option></select></div>
-        <div><label for="nationality">Nationality</label><select id="nationality">
+        <div id="wrapReligion"><label for="religion">Religion</label><select id="religion"><option value="">Select…</option><option>Islam</option><option>Hinduism</option><option>Buddhism</option><option>Christianity</option><option>Other</option></select></div>
+        <div id="wrapBlood"><label for="blood">Blood group</label><select id="blood"><option value="">Select…</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
+        <div id="wrapHeight"><label for="height">Height</label><select id="height"><option value="">Select…</option></select></div>
+        <div id="wrapNationality"><label for="nationality">Nationality</label><select id="nationality">
           <option>Bangladeshi</option><option>Indian</option><option>Pakistani</option><option>Nepalese</option><option>Sri Lankan</option><option>Other</option>
         </select></div>
       </div>
       <label for="nationalityCustom">Nationality (if Other, type here)</label>
       <input id="nationalityCustom">
-      <div class="row">
+      <div class="row" id="wrapParents">
         <div><label for="father">Father's name</label><input id="father"></div>
         <div><label for="mother">Mother's name</label><input id="mother"></div>
+      </div>
+      <div id="intlPersonal" hidden>
+        <div class="row">
+          <div><label for="intlNationality">Nationality</label><input id="intlNationality" placeholder="e.g. Canadian"></div>
+          <div><label for="dateFormat">Date format</label><select id="dateFormat">
+            <option value="DMY">31 December 2026</option>
+            <option value="MDY">December 31, 2026</option>
+            <option value="YMD">2026-12-31</option>
+          </select></div>
+        </div>
       </div>
     </fieldset>
 
     <fieldset><legend>Address / ঠিকানা</legend>
+      <div id="bdAddress">
       <h3>Present address</h3>
       <div class="row">
         <div><label for="presDivision">Division</label><select id="presDivision"></select></div>
@@ -209,6 +252,16 @@ section.cv-sec{break-inside:avoid}
           <div><label for="permUpazila">Upazila</label><select id="permUpazila"></select></div>
           <div><label for="permVillage">Village / Area / Road</label><input id="permVillage"></div>
           <div><label for="permPost">Post office</label><input id="permPost"></div>
+        </div>
+      </div>
+      </div>
+      <div id="intlAddress" hidden>
+        <label for="intlStreet">Street address</label><input id="intlStreet" placeholder="House / street">
+        <div class="row">
+          <div><label for="intlCity">City</label><input id="intlCity"></div>
+          <div><label for="intlState">State / Province / Region</label><input id="intlState"></div>
+          <div><label for="intlPostal">Postal / ZIP code</label><input id="intlPostal"></div>
+          <div><label for="intlCountry">Country</label><input id="intlCountry" list="countryList" placeholder="Start typing…"><datalist id="countryList"></datalist></div>
         </div>
       </div>
     </fieldset>
@@ -281,7 +334,7 @@ section.cv-sec{break-inside:avoid}
       <button type="button" class="btn" id="printBtn">🖨 Print / Save PDF</button>
       <button type="button" class="btn danger" id="clearBtn">Clear CV data &amp; photo</button>
     </div>
-    <p class="hint">Clearing removes your CV and photo from this device. Your theme and language choices are kept.</p>
+    <p class="hint" id="clearHint">Clearing removes your CV and photo from this device. Your theme and language choices are kept.</p>
   </form>
   </div>
   <div class="preview-wrap">
@@ -289,8 +342,9 @@ section.cv-sec{break-inside:avoid}
     <div id="cvSheet" class="template-classic"></div>
   </div>
   </div>
+  </div>
 </main>
-<footer class="site"><p>Free CV Photo — free tools for Bangladesh. Your data stays on your device.</p></footer>
+<footer class="site"><p id="footerText">Free CV Photo — free tools for Bangladesh. Your data stays on your device.</p></footer>
 <script src="common.js"></script>
 <script src="lang.js"></script>
 <script src="feedback.js"></script>
@@ -334,6 +388,7 @@ var VALUE_BN={'Male':'পুরুষ','Female':'মহিলা','Other':'অ�
  'Native':'মাতৃভাষা','Fluent':'সাবলীল','Good':'ভালো','Basic':'প্রাথমিক','Reading & Writing':'পড়া ও লেখা',
  'Hindi':'হিন্দি','Urdu':'উর্দু','Arabic':'আরবি','Chinese':'চীনা','Japanese':'জাপানি','Korean':'কোরিয়ান','French':'ফরাসি','German':'জার্মান','Spanish':'স্প্যানিশ',
  'MS Word':'এমএস ওয়ার্ড','MS Excel':'এমএস এক্সেল','MS PowerPoint':'এমএস পাওয়ারপয়েন্ট','Email & Internet':'ইমেইল ও ইন্টারনেট','Typing (Bangla)':'টাইপিং (বাংলা)','Typing (English)':'টাইপিং (ইংরেজি)','Data Entry':'ডেটা এন্ট্রি','Accounting Software':'অ্যাকাউন্টিং সফটওয়্যার','Photoshop':'ফটোশপ','Illustrator':'ইলাস্ট্রেটর','Video Editing':'ভিডিও এডিটিং','Web Design':'ওয়েব ডিজাইন','Customer Service':'কাস্টমার সার্ভিস','Communication':'যোগাযোগ','Team Work':'দলগত কাজ','Time Management':'সময় ব্যবস্থাপনা','Sales':'বিক্রয়','Driving':'ড্রাইভিং','Electrical Work':'ইলেকট্রিক্যাল কাজ','Machine Operation':'মেশিন পরিচালনা','Quality Control':'মান নিয়ন্ত্রণ','Inventory Management':'ইনভেন্টরি ব্যবস্থাপনা','Cash Handling':'নগদ অর্থ ব্যবস্থাপনা','Report Writing':'রিপোর্ট লেখা','Problem Solving':'সমস্যা সমাধান',
+ 'Tally':'ট্যালি','HTML/CSS':'এইচটিএমএল/সিএসএস','JavaScript':'জাভাস্ক্রিপ্ট','Python':'পাইথন','Marketing':'মার্কেটিং','A+':'এ+','A-':'এ-','B+':'বি+','B-':'বি-','O+':'ও+','O-':'ও-','AB+':'এবি+','AB-':'এবি-',
  'Reading':'বই পড়া','Travelling':'ভ্রমণ','Photography':'ফটোগ্রাফি','Gardening':'বাগান করা','Cooking':'রান্না','Cricket':'ক্রিকেট','Football':'ফুটবল','Badminton':'ব্যাডমিন্টন','Music':'সংগীত','Drawing':'ছবি আঁকা','Fishing':'মাছ ধরা','Volunteering':'স্বেচ্ছাসেবা','Writing':'লেখালেখি','Movies':'সিনেমা','Technology':'প্রযুক্তি','Exercise':'ব্যায়াম'};
 var MONTHS_BN=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 function isBn(){return state.cvLang==='bn';}
@@ -368,12 +423,31 @@ var FORM_BN={'Photo / ছবি':'ছবি','Personal / ব্যক্তি�
  'Select…':'বেছে নিন…','Select division…':'বিভাগ বেছে নিন…','Select district…':'জেলা বেছে নিন…','Select upazila…':'উপজেলা বেছে নিন…',
  'Start year':'শুরুর বছর','End year':'শেষের বছর','Passing year':'পাসের বছর',
  'January':'জানুয়ারি','February':'ফেব্রুয়ারি','March':'মার্চ','April':'এপ্রিল','May':'মে','June':'জুন','July':'জুলাই','August':'আগস্ট','September':'সেপ্টেম্বর','October':'অক্টোবর','November':'নভেম্বর','December':'ডিসেম্বর',
- 'Template 1':'নমুনা ১','Template 2':'নমুনা ২','Template 3':'নমুনা ৩'};
+ 'Template 1':'নমুনা ১','Template 2':'নমুনা ২','Template 3':'নমুনা ৩',
+ 'Home / হোম':'হোম','CV Maker':'সিভি তৈরি','Background Remover':'ব্যাকগ্রাউন্ড সরান','Passport Photo':'পাসপোর্ট ছবি',
+ 'Resize Photo':'ছবি রিসাইজ','Signature':'সিগনেচার','Checklist':'চেকলিস্ট','🌙 Theme':'🌙 থিম',
+ 'Show photo on CV':'সিভিতে ছবি দেখান','Change CV type':'সিভির ধরন বদলান','CV Language:':'সিভির ভাষা:',
+ 'Tap +880 to add the Bangladesh country code.':'বাংলাদেশের কোড যোগ করতে +880 চাপুন।',
+ 'Clearing removes your CV and photo from this device. Your theme and language choices are kept.':'মুছলে এই ডিভাইস থেকে আপনার সিভি ও ছবি মুছে যাবে। থিম ও ভাষার পছন্দ থাকবে।',
+ '31 December 2026':'৩১ ডিসেম্বর ২০২৬','December 31, 2026':'ডিসেম্বর ৩১, ২০২৬','Street address':'রাস্তার ঠিকানা','City':'শহর','State / Province / Region':'রাজ্য / প্রদেশ / অঞ্চল','Postal / ZIP code':'পোস্টাল কোড','Country':'দেশ','Date format':'তারিখের ধরন',
+ 'Degree / Qualification':'ডিগ্রি / যোগ্যতা','School / College / University':'স্কুল / কলেজ / বিশ্ববিদ্যালয়',
+ 'Field of study':'অধ্যয়নের বিষয়','Graduation year':'পাসের বছর','Grade / Result':'গ্রেড / ফলাফল'};
+var FORM_EN={'Photo / ছবি':'Photo','Personal / ব্যক্তিগত তথ্য':'Personal','Address / ঠিকানা':'Address',
+ 'Experience / অভিজ্ঞতা':'Experience','Education / শিক্ষা':'Education','Skills / দক্ষতা':'Skills','Languages / ভাষা':'Languages',
+ 'Hobbies / শখ':'Hobbies','Training / প্রশিক্ষণ':'Training','References / রেফারেন্স':'References','Declaration / ঘোষণা':'Declaration',
+ 'Design / ডিজাইন':'Design','Full name / পুরো নাম *':'Full name *','Job title / পদের নাম':'Job title','Phone / মোবাইল':'Phone',
+ 'Date of birth / জন্ম তারিখ':'Date of birth','Home / হোম':'Home'};
+var JOB_BN={'Accountant':'হিসাবরক্ষক','Accounts Officer':'হিসাব কর্মকর্তা','Admin Officer':'প্রশাসনিক কর্মকর্তা','Assistant Teacher':'সহকারী শিক্ষক','Bank Officer':'ব্যাংক কর্মকর্তা','Cashier':'ক্যাশিয়ার','Computer Operator':'কম্পিউটার অপারেটর','Customer Service Officer':'কাস্টমার সার্ভিস কর্মকর্তা','Data Entry Operator':'ডেটা এন্ট্রি অপারেটর','Delivery Man':'ডেলিভারি ম্যান','Driver':'চালক','Electrician':'ইলেকট্রিশিয়ান','Field Officer':'মাঠ কর্মকর্তা','Garments Worker':'গার্মেন্টস কর্মী','Graphic Designer':'গ্রাফিক ডিজাইনার','HR Officer':'মানবসম্পদ কর্মকর্তা','IT Support Officer':'আইটি সাপোর্ট কর্মকর্তা','Lab Technician':'ল্যাব টেকনিশিয়ান','Machine Operator':'মেশিন অপারেটর','Marketing Officer':'মার্কেটিং কর্মকর্তা','Merchandiser':'মার্চেন্ডাইজার','Nurse':'নার্স','Office Assistant':'অফিস সহকারী','Pharmacist':'ফার্মাসিস্ট','Production Officer':'উৎপাদন কর্মকর্তা','Quality Inspector':'মান পরিদর্শক','Receptionist':'রিসেপশনিস্ট','Sales Executive':'সেলস এক্সিকিউটিভ','Sales Representative':'বিক্রয় প্রতিনিধি','Security Guard':'নিরাপত্তা প্রহরী','Software Developer':'সফটওয়্যার ডেভেলপার','Store Keeper':'স্টোর কিপার','Supervisor':'সুপারভাইজার','Teacher':'শিক্ষক','Technician':'টেকনিশিয়ান','Web Developer':'ওয়েব ডেভেলপার'};
+var JOB_EN={};Object.keys(JOB_BN).forEach(function(k){JOB_EN[JOB_BN[k]]=k;});
+function isIntl(){return state.cvLang==='intl';}
+function msg(en,bn){return isBn()?bn:en;}
 var PLACEHOLDER_BN={'Start typing or pick…':'লিখুন অথবা বেছে নিন…','2–3 lines about your experience and strengths…':'আপনার অভিজ্ঞতা ও শক্তির কথা ২–৩ লাইনে লিখুন…',
  'e.g. Sales Executive':'যেমন: সেলস এক্সিকিউটিভ','Main duties, one per line':'প্রধান দায়িত্ব, প্রতি লাইনে একটি',
  'Custom level (if Other)':'নিজের স্তর (অন্যান্য হলে)','Custom group/subject (if Other)':'নিজের গ্রুপ/বিষয় (অন্যান্য হলে)',
- 'e.g. Computer Office Application — 6 months, 2023':'যেমন: কম্পিউটার অফিস অ্যাপ্লিকেশন — ৬ মাস, ২০২৩'};
+ 'e.g. Computer Office Application — 6 months, 2023':'যেমন: কম্পিউটার অফিস অ্যাপ্লিকেশন — ৬ মাস, ২০২৩',
+ 'yourname':'আপনারনাম','e.g. Canadian':'যেমন: কানাডীয়','House / street':'বাসা / রাস্তা','Start typing…':'লিখতে শুরু করুন…','01XXXXXXXXX':'০১ দিয়ে শুরু মোবাইল নম্বর'};
 function translateTextNodes(root){
+ if(!root)return;
  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);var nodes=[];
  while(walker.nextNode())nodes.push(walker.currentNode);
  nodes.forEach(function(n){var raw=n.nodeValue;var key=raw.trim();if(!key)return;
@@ -382,21 +456,63 @@ function translateTextNodes(root){
   var bn=FORM_BN[enKey]||VALUE_BN[enKey];
   if(isBn()&&bn)n.nodeValue=n.__en.replace(enKey,bn);
   else if(isBn()&&/^[0-9]+$/.test(enKey))n.nodeValue=n.__en.replace(enKey,bnNum(enKey));
+  else if(!isBn()&&FORM_EN[enKey])n.nodeValue=n.__en.replace(enKey,FORM_EN[enKey]);
   else n.nodeValue=n.__en;});
 }
 function applyLangUI(){
- $('#cvLangEn').setAttribute('aria-pressed',isBn()?'false':'true');
- $('#cvLangBn').setAttribute('aria-pressed',isBn()?'true':'false');
+ $('#cvLangEn').setAttribute('aria-pressed',state.cvLang==='en'?'true':'false');
+ $('#cvLangBn').setAttribute('aria-pressed',state.cvLang==='bn'?'true':'false');
+ var ib=$('#cvLangIntl');if(ib)ib.setAttribute('aria-pressed',isIntl()?'true':'false');
  $('#bnNumerals').checked=state.bnNumerals!==false;
+ $('#bnNumeralsWrap').style.display=isBn()?'':'none';
  document.documentElement.lang=isBn()?'bn':'en';
+ document.title=isBn()?'ফ্রি সিভি তৈরি | ফ্রি সিভি ফটো':(isIntl()?'International CV Maker | Free CV Photo':'Free CV Maker Bangladesh | Free CV Photo');
+ $('#pageTitle').textContent=isBn()?'ফ্রি সিভি তৈরি':(isIntl()?'International CV Maker':'Free CV Maker');
+ $('#pageIntro').textContent=isBn()?'ক্লিক করে বেছে নিন — বেশিরভাগ তথ্য টাইপ করতে হবে না। আপনার সিভি ও ছবি শুধু এই ডিভাইসেই থাকে; কোথাও আপলোড হয় না।'
+  :(isIntl()?'Build your CV your way: your country, city, phone code, date format and sections. Your data and photo stay on this device only; nothing is uploaded.'
+  :'Click and select — typing is optional for most fields. Your CV data and photo stay on this device only; nothing is uploaded.');
+ $('#footerText').textContent=isBn()?'ফ্রি সিভি ফটো — বাংলাদেশের জন্য ফ্রি টুল। আপনার তথ্য আপনার ডিভাইসেই থাকে।'
+  :(isIntl()?'Free CV Photo — free CV tools. Your data stays on your device.':'Free CV Photo — free tools for Bangladesh. Your data stays on your device.');
+ translateTextNodes(document.querySelector('header.site'));
  var form=$('#cvForm');if(form)translateTextNodes(form);
  translateTextNodes($('.preview-wrap h2'));
+ translateTextNodes($('#backToChooser'));translateTextNodes($('#langBarLabel'));
+ /* option labels (address selects are rebuilt by language, skip them) */
+ $$('select').forEach(function(sel){
+  if(/^(pres|perm)(Division|District|Upazila)$/.test(sel.id))return;
+  Array.prototype.forEach.call(sel.options,function(o){
+   if(o.__en==null)o.__en=o.textContent;
+   var en=o.__en.trim();
+   if(isBn()){
+     if(VALUE_BN[en])o.textContent=VALUE_BN[en];
+     else if(FORM_BN[en])o.textContent=FORM_BN[en];
+     else if(/^[0-9]+$/.test(en))o.textContent=bnNum(en);
+     else if(/^\d+' \d+"$/.test(en)){var hp=en.match(/^(\d+)' (\d+)"$/);o.textContent=bnNum(hp[1])+' ফুট '+bnNum(hp[2])+' ইঞ্চি';}
+     else o.textContent=o.__en;
+   }else o.textContent=o.__en;});});
  $$('input[placeholder],textarea[placeholder]').forEach(function(n){
   if(n.__phEn==null)n.__phEn=n.placeholder;
   n.placeholder=isBn()?(PLACEHOLDER_BN[n.__phEn]||n.__phEn):n.__phEn;});
  var dz=$('#dropZone');
- if(dz){dz.innerHTML=isBn()?'এখানে ক্লিক করে, ছবি টেনে এনে বা পেস্ট (Ctrl+V) করে ছবি দিন<br><span class="hint">JPG/PNG/WebP, সর্বোচ্চ ১০ MB। স্বচ্ছ অংশ সাদা হবে।</span>'
-  :'Click, drop, or paste (Ctrl+V) your photo here<br><span class="hint">JPG/PNG/WebP, max 10 MB. Transparent areas become white.</span>';}
+ if(dz){dz.innerHTML=isBn()?'এখানে ক্লিক করে, ছবি টেনে এনে বা পেস্ট করে ছবি দিন<br><span class="hint">ছবির ফাইল, সর্বোচ্চ ১০ মেগাবাইট। স্বচ্ছ অংশ সাদা হবে।</span>'
+  :'Click, drop, or paste (Ctrl+V) your photo here<br><span class="hint">JPG/PNG/WebP, max 10 MB. Transparent areas become white.</span>';
+  dz.setAttribute('aria-label',isBn()?'ছবি যোগ করুন':'Add photo');}
+ /* mode visibility */
+ $('#bdAddress').hidden=isIntl();
+ $('#intlAddress').hidden=!isIntl();
+ $('#intlPersonal').hidden=!isIntl();
+ $('#wrapParents').style.display=isIntl()?'none':'';
+ $('#wrapReligion').style.display=isIntl()?'none':'';
+ $('#wrapBlood').style.display=isIntl()?'none':'';
+ $('#wrapHeight').style.display=isIntl()?'none':'';
+ $('#wrapNationality').style.display=isIntl()?'none':'';
+ $('#nationalityCustom').style.display=isIntl()?'none':'';
+ var lbl=document.querySelector('label[for="nationalityCustom"]');if(lbl)lbl.style.display=isIntl()?'none':'';
+ $('#phonePrefix').style.display=isIntl()?'none':'';
+ $('#phoneHint').textContent=isBn()?'বাংলাদেশের কোড যোগ করতে +880 চাপুন।'
+   :(isIntl()?'Include your country code, e.g. +1, +44, +61.':'Tap +880 to add the Bangladesh country code.');
+ var ph=$('#phone');if(ph&&ph.__phEn==null)ph.__phEn=ph.placeholder;
+ if(ph)ph.placeholder=isBn()?'০১ দিয়ে শুরু মোবাইল নম্বর':(isIntl()?'+1 555 000 1234':'01XXXXXXXXX');
 }
 
 var EMAIL_DOMAINS=['@gmail.com','@yahoo.com','@outlook.com','@hotmail.com','@icloud.com'];
@@ -413,6 +529,7 @@ function defaults(){var sec={};SECTIONS.forEach(function(x){sec[x[0]]=true;});
  return{v:1,name:'',title:'',email:'',phone:'',dob:{day:'',month:'',year:''},gender:'',marital:'',religion:'',blood:'',height:'',
  nationality:'Bangladeshi',nationalityCustom:'',father:'',mother:'',present:addr(),permanent:addr(),sameAsPresent:false,
  objective:'',summary:'',training:'',experience:[],education:[],skills:[],languages:[],hobbies:[],references:[],
+ intl:{street:'',city:'',state:'',postal:'',country:''},intlNationality:'',dateFormat:'DMY',showPhoto:true,
  declaration:true,declDate:todayISO(),cvLang:defaultCvLang(),bnNumerals:true,template:'classic',accent:'#0b6e4f',sections:sec,
  photo:{dataUrl:'',zoom:100,x:50,y:50}};}
 function defaultCvLang(){try{if(localStorage.getItem('fcp-lang')==='bn')return'bn';}catch(e){}return /^bn/i.test(navigator.language||'')?'bn':'en';}
@@ -424,7 +541,10 @@ function sanitize(raw){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.declDate))d.declDate=todayISO();
  var dob=isObj(raw.dob)?raw.dob:{}; d.dob={day:s(dob.day),month:s(dob.month),year:s(dob.year)};
  d.present=addr(raw.present); d.permanent=addr(raw.permanent);
- d.cvLang=(raw.cvLang==='bn'||raw.cvLang==='en')?raw.cvLang:defaultCvLang();d.bnNumerals=raw.bnNumerals!==false;
+ d.cvLang=(raw.cvLang==='bn'||raw.cvLang==='en'||raw.cvLang==='intl')?raw.cvLang:defaultCvLang();d.bnNumerals=raw.bnNumerals!==false;
+ var ia=isObj(raw.intl)?raw.intl:{};d.intl={street:s(ia.street),city:s(ia.city),state:s(ia.state),postal:s(ia.postal),country:s(ia.country)};
+ d.intlNationality=s(raw.intlNationality);d.dateFormat=['DMY','MDY','YMD'].indexOf(raw.dateFormat)>=0?raw.dateFormat:'DMY';
+ d.showPhoto=raw.showPhoto!==false;
  d.sameAsPresent=raw.sameAsPresent===true; d.declaration=raw.declaration!==false;
  d.experience=arr(raw.experience).filter(isObj).map(function(x){return{role:s(x.role),company:s(x.company),start:s(x.start),end:s(x.end),present:x.present===true,desc:s(x.desc)};});
  d.education=arr(raw.education).filter(isObj).map(function(x){return{level:s(x.level),levelCustom:s(x.levelCustom),institution:s(x.institution),board:s(x.board),group:s(x.group),groupCustom:s(x.groupCustom),year:s(x.year),resultType:s(x.resultType)||'GPA',result:s(x.result)};});
@@ -442,8 +562,8 @@ function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)||'null'
 var state=load();
 var saveTimer=null;
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){
- try{localStorage.setItem(KEY,JSON.stringify(state));setStatus('Saved on this device ✓');}
- catch(e){setStatus('Could not save (storage full?) — your CV still works, print before leaving.');}},250);}
+ try{localStorage.setItem(KEY,JSON.stringify(state));setStatus(msg('Saved on this device ✓','এই ডিভাইসে সেভ হয়েছে ✓'));}
+ catch(e){setStatus(msg('Could not save (storage full?) — your CV still works, print before leaving.','সেভ করা যায়নি (জায়গা শেষ?) — সিভি কাজ করবে, যাওয়ার আগে প্রিন্ট করুন।'));}},250);}
 
 /* ---------- helpers to build controls ---------- */
 function fillSelect(sel,options,placeholder,labels){
@@ -456,7 +576,7 @@ function textInput(val,ph){var i=el('input');i.value=val||'';if(ph)i.placeholder
 function selectInput(options,val,ph){var sel=el('select');fillSelect(sel,options,ph==null?'Select…':ph);sel.value=val||'';return sel;}
 function chipRow(container,items,selected,onToggle){
  container.textContent='';
- items.forEach(function(item){var b=el('button','chip',item);b.type='button';
+ items.forEach(function(item){var b=el('button','chip',isBn()?tr(item):item);b.type='button';
   b.setAttribute('aria-pressed',selected.indexOf(item)>=0?'true':'false');
   b.addEventListener('click',function(){onToggle(item);});container.appendChild(b);});}
 
@@ -464,11 +584,14 @@ function chipRow(container,items,selected,onToggle){
 function setupAddress(prefix,data){
  var divSel=$('#'+prefix+'Division'),distSel=$('#'+prefix+'District'),upaSel=$('#'+prefix+'Upazila');
  var divNames=Object.keys(BD.divisions);
- fillSelect(divSel,divNames,'Select division…',divNames.map(function(n){return n+' / '+BD.divisions[n].bn;}));
+ fillSelect(divSel,divNames,isBn()?'বিভাগ বেছে নিন…':'Select division…',
+   divNames.map(function(n){return isBn()?BD.divisions[n].bn:n;}));
  function districts(){var dv=BD.divisions[divSel.value];var names=dv?Object.keys(dv.districts):[];
-   fillSelect(distSel,names,'Select district…',names.map(function(n){return n+' / '+dv.districts[n].bn;}));}
+   fillSelect(distSel,names,isBn()?'জেলা বেছে নিন…':'Select district…',
+     names.map(function(n){return isBn()?dv.districts[n].bn:n;}));}
  function upazilas(){var dv=BD.divisions[divSel.value];var dt=dv&&dv.districts[distSel.value];
-   fillSelect(upaSel,dt?dt.upazilas:[],'Select upazila…');}
+   fillSelect(upaSel,dt?dt.upazilas:[],isBn()?'উপজেলা বেছে নিন…':'Select upazila…',
+     dt?dt.upazilas.map(function(u){return isBn()?upazilaBn(u,dt):u;}):[]);}
  divSel.addEventListener('change',function(){districts();upazilas();sync();});
  distSel.addEventListener('change',function(){upazilas();sync();});
  divSel.value=data.division||'';districts();distSel.value=data.district||'';upazilas();upaSel.value=data.upazila||'';
@@ -476,9 +599,15 @@ function setupAddress(prefix,data){
 }
 function readAddress(prefix){return{division:$('#'+prefix+'Division').value,district:$('#'+prefix+'District').value,
  upazila:$('#'+prefix+'Upazila').value,village:$('#'+prefix+'Village').value.trim(),post:$('#'+prefix+'Post').value.trim()};}
+function upazilaBn(name,districtObj){
+ if(BD.upazilasBn&&BD.upazilasBn[name])return BD.upazilasBn[name];
+ if(/ Sadar$/.test(name)&&districtObj)return districtObj.bn+' সদর';
+ return name;}
+function composeIntlAddress(){var a=state.intl||{};
+ return [a.street,a.city,a.state,a.postal,a.country].filter(Boolean).join(', ');}
 function composeAddress(a){if(!a)return'';
  if(isBn()){var dv=BD.divisions[a.division];var dt=dv&&dv.districts[a.district];
-  return [bnNum(a.village),a.post?(T_BN.post+': '+bnNum(a.post)):'',a.upazila,dt?dt.bn:a.district,dv?dv.bn:a.division].filter(Boolean).join(', ');}
+  return [bnNum(a.village),a.post?(T_BN.post+': '+bnNum(a.post)):'',a.upazila?upazilaBn(a.upazila,dt):'',dt?dt.bn:a.district,dv?dv.bn:a.division].filter(Boolean).join(', ');}
  return [a.village,a.post?('Post: '+a.post):'',a.upazila,a.district,a.division].filter(Boolean).join(', ');}
 
 /* ---------- repeatable cards ---------- */
@@ -500,6 +629,18 @@ function expCard(x){
  c.appendChild(presWrap);c.appendChild(labeled('Description',desc));c.appendChild(removeBtn(c));return c;}
 function eduCard(x){
  var c=el('div','card edu-card');
+ if(isIntl()){
+  var lvlT=textInput(x.levelCustom||x.level,'e.g. BSc, MBA, High School Diploma');lvlT.dataset.k='levelCustom';
+  var instT=textInput(x.institution,'School / college / university');instT.dataset.k='institution';
+  var fieldT=textInput(x.groupCustom||x.group,'e.g. Computer Science');fieldT.dataset.k='groupCustom';
+  var yearT=textInput(x.year,'e.g. 2024');yearT.dataset.k='year';yearT.inputMode='numeric';
+  var resT=textInput(x.result,'e.g. 3.8 GPA / First Class / A');resT.dataset.k='result';
+  c.appendChild(labeled('Degree / Qualification',lvlT));
+  c.appendChild(labeled('School / College / University',instT));
+  c.appendChild(labeled('Field of study',fieldT));
+  var ri=el('div','row');ri.appendChild(labeled('Graduation year',yearT));ri.appendChild(labeled('Grade / Result',resT));c.appendChild(ri);
+  var erri=el('span','err');erri.dataset.eduErr='1';c.appendChild(erri);c.appendChild(removeBtn(c));return c;
+ }
  var level=selectInput(BD.educationLevels,x.level);level.dataset.k='level';
  var levelCustom=textInput(x.levelCustom,'Custom level (if Other)');levelCustom.dataset.k='levelCustom';
  var inst=textInput(x.institution);inst.dataset.k='institution';
@@ -533,14 +674,16 @@ function renderLanguages(){
  var list=$('#langList');list.textContent='';
  state.languages.forEach(function(l,idx){
   var row=el('div','row');row.style.gridTemplateColumns='1fr 1fr auto';row.style.alignItems='end';
-  row.appendChild(labeled('Language',textInput(l.name)));
+  row.appendChild(labeled('Language',textInput(isBn()?tr(l.name):l.name)));
   var prof=selectInput(BD.proficiencies,l.level,null);
   prof.addEventListener('change',function(){state.languages[idx].level=prof.value;sync(false);});
   row.appendChild(labeled('Proficiency',prof));
   var rm=el('button','btn secondary','Remove');rm.type='button';
   rm.addEventListener('click',function(){state.languages.splice(idx,1);renderLanguages();sync(false);});
   row.appendChild(rm);
-  row.querySelector('input').addEventListener('input',function(e){state.languages[idx].name=e.target.value;sync(false);});
+  row.querySelector('input').addEventListener('input',function(e){var v=e.target.value;
+   if(isBn()){for(var k in VALUE_BN){if(VALUE_BN[k]===v){v=k;break;}}}
+   state.languages[idx].name=v;sync(false);});
   list.appendChild(row);});
 }
 
@@ -551,6 +694,9 @@ function collect(){
  state.dob={day:$('#dobDay').value,month:$('#dobMonth').value,year:$('#dobYear').value};
  state.present=readAddress('pres');state.permanent=readAddress('perm');
  state.sameAsPresent=$('#sameAsPresent').checked;
+ state.intl={street:$('#intlStreet').value.trim(),city:$('#intlCity').value.trim(),state:$('#intlState').value.trim(),postal:$('#intlPostal').value.trim(),country:$('#intlCountry').value.trim()};
+ state.intlNationality=$('#intlNationality').value.trim();
+ state.dateFormat=$('#dateFormat').value;state.showPhoto=$('#showPhoto').checked;
  state.declaration=$('#declarationCheck').checked;
  var bnEl=$('#bnNumerals');if(bnEl)state.bnNumerals=bnEl.checked;
  state.experience=readCards('.exp-card');state.education=readCards('.edu-card');state.references=readCards('.ref-card');
@@ -566,6 +712,8 @@ function sectionNode(key,title){var sec=el('section','cv-sec');sec.dataset.key=k
 function lines(text){return s(text).split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);}
 function dobText(){var d=state.dob;if(!d.day||!d.month||!d.year)return'';
  var months=isBn()?MONTHS_BN:['January','February','March','April','May','June','July','August','September','October','November','December'];
+ if(isIntl()&&state.dateFormat==='MDY')return months[Number(d.month)-1]+' '+Number(d.day)+', '+d.year;
+ if(isIntl()&&state.dateFormat==='YMD')return d.year+'-'+String(d.month).padStart(2,'0')+'-'+String(d.day).padStart(2,'0');
  return bnNum(Number(d.day))+' '+(months[Number(d.month)-1]||'')+' '+bnNum(d.year);}
 function render(){
  var sheet=$('#cvSheet');sheet.textContent='';
@@ -587,11 +735,13 @@ function render(){
  if(show('education')&&state.education.some(function(x){return x.level||x.institution;})){
   secs.education=sectionNode('education',T('education','Education'));
   state.education.forEach(function(x){if(!x.level&&!x.institution)return;var e=el('div','entry');
-   var lvl=x.level==='Other'&&x.levelCustom?x.levelCustom:x.level;
-   var grp=x.group==='Other'&&x.groupCustom?x.groupCustom:x.group;
+   var lvl=isIntl()?(x.levelCustom||x.level):(x.level==='Other'&&x.levelCustom?x.levelCustom:x.level);
+   var grp=isIntl()?(x.groupCustom||x.group):(x.group==='Other'&&x.groupCustom?x.groupCustom:x.group);
    var top=el('div','top');top.appendChild(el('span',null,[tr(lvl),tr(grp)].filter(Boolean).join(' — ')));
    top.appendChild(el('span',null,bnNum(x.year||'')));e.appendChild(top);
-   var bits=[x.institution,x.board?(T('board','Board')+': '+tr(x.board)):'',x.result?(tr(x.resultType)+': '+bnNum(x.result)):''].filter(Boolean);
+   var boardTxt=isIntl()?'':(x.board?(isBn()?(x.board==='University/Other'?tr(x.board):tr(x.board)+' বোর্ড'):(T('board','Board')+': '+x.board)):'');
+   var resTxt=x.result?(isIntl()?x.result:(tr(x.resultType)+': '+bnNum(x.result))):'';
+   var bits=[x.institution,boardTxt,resTxt].filter(Boolean);
    if(bits.length)e.appendChild(el('p',null,bits.join(' | ')));
    secs.education.appendChild(e);});}
  if(show('skills')&&state.skills.length){secs.skills=sectionNode('skills',T('skills','Skills'));
@@ -603,11 +753,17 @@ function render(){
  if(show('hobbies')&&state.hobbies.length){secs.hobbies=sectionNode('hobbies',T('hobbies','Hobbies & Interests'));
   var th=el('div','taglist');state.hobbies.forEach(function(x){th.appendChild(el('span',null,tr(x)));});secs.hobbies.appendChild(th);}
  if(show('personal')){
-  var nat=state.nationality==='Other'&&state.nationalityCustom?state.nationalityCustom:state.nationality;
+  var nat=isIntl()?state.intlNationality:(state.nationality==='Other'&&state.nationalityCustom?state.nationalityCustom:state.nationality);
   var perm=state.sameAsPresent?state.present:state.permanent;
-  var rows=[[T('father',"Father's Name"),state.father],[T('mother',"Mother's Name"),state.mother],[T('dob','Date of Birth'),dobText()],
+  var heightTxt=state.height;
+  if(isBn()&&state.height){var hm=state.height.match(/^(\d+)' (\d+)"$/);if(hm)heightTxt=bnNum(hm[1])+' ফুট '+bnNum(hm[2])+' ইঞ্চি';}
+  var rows=isIntl()
+   ?[[T('dob','Date of Birth'),dobText()],[T('gender','Gender'),state.gender],
+     [T('marital','Marital Status'),state.marital],[T('nationality','Nationality'),nat],
+     ['Address',composeIntlAddress()]].filter(function(r){return r[1];})
+   :[[T('father',"Father's Name"),state.father],[T('mother',"Mother's Name"),state.mother],[T('dob','Date of Birth'),dobText()],
    [T('gender','Gender'),tr(state.gender)],[T('marital','Marital Status'),tr(state.marital)],[T('religion','Religion'),tr(state.religion)],
-   [T('blood','Blood Group'),state.blood],[T('height','Height'),bnNum(state.height)],[T('nationality','Nationality'),tr(nat)],
+   [T('blood','Blood Group'),tr(state.blood)],[T('height','Height'),heightTxt],[T('nationality','Nationality'),tr(nat)],
    [T('presentAddr','Present Address'),composeAddress(state.present)],[T('permanentAddr','Permanent Address'),composeAddress(perm)]]
    .filter(function(r){return r[1];});
   if(rows.length){secs.personal=sectionNode('personal',T('personal','Personal Details'));var dl=el('dl','kv');
@@ -629,14 +785,14 @@ function render(){
  /* header */
  var head=el('div','cv-head');
  var photoImg=null;
- if(state.photo.dataUrl){photoImg=el('div','cv-photo-wrap');var pi2=el('img','cv-photo');pi2.alt='CV photo';pi2.src=state.photo.dataUrl;
+ if(state.photo.dataUrl&&state.showPhoto!==false){photoImg=el('div','cv-photo-wrap');var pi2=el('img','cv-photo');pi2.alt=isBn()?'সিভির ছবি':'CV photo';pi2.src=state.photo.dataUrl;
   pi2.style.objectPosition=state.photo.x+'% '+state.photo.y+'%';
   pi2.style.transform='scale('+(state.photo.zoom/100)+')';
   pi2.style.transformOrigin=state.photo.x+'% '+state.photo.y+'%';photoImg.appendChild(pi2);}
  var headText=el('div');
  headText.appendChild(el('h1',null,state.name||T('yourName','Your Name')));
  if(state.title)headText.appendChild(el('p','cv-title',state.title));
- var contact=[state.phone,state.email,composeAddress(state.present)].filter(Boolean).join('  |  ');
+ var contact=[state.phone,state.email,isIntl()?composeIntlAddress():composeAddress(state.present)].filter(Boolean).join('  |  ');
  if(contact)headText.appendChild(el('p','cv-contact',contact));
  if(state.template==='modern'){
   var side=el('aside','side');if(photoImg)side.appendChild(photoImg);
@@ -655,6 +811,8 @@ function render(){
 }
 function formatDate(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return'';
  var p=iso.split('-');var months=isBn()?MONTHS_BN:['January','February','March','April','May','June','July','August','September','October','November','December'];
+ if(isIntl()&&state.dateFormat==='MDY')return months[Number(p[1])-1]+' '+Number(p[2])+', '+p[0];
+ if(isIntl()&&state.dateFormat==='YMD')return iso;
  return bnNum(Number(p[2]))+' '+months[Number(p[1])-1]+' '+bnNum(p[0]);}
 
 /* ---------- validation ---------- */
@@ -664,37 +822,38 @@ function validate(){
  collect();var firstBad=null;
  function check(ok,key,msg,input){setErr(key,ok?'':msg,input);if(!ok&&!firstBad)firstBad=input;return ok;}
  var ok=true;
- ok=check(!!state.name,'name','Full name is required.',$('#name'))&&ok;
- ok=check(!state.email||/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(state.email),'email','Enter a valid email, e.g. name@gmail.com',$('#email'))&&ok;
+ ok=check(!!state.name,'name',msg('Full name is required.','পুরো নাম দিতে হবে।'),$('#name'))&&ok;
+ ok=check(!state.email||/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(state.email),'email',msg('Enter a valid email, e.g. name@gmail.com','সঠিক ইমেইল দিন'),$('#email'))&&ok;
  var ph=state.phone.replace(/[\s-]/g,'');
- ok=check(!ph||/^(\+880|880|0)?1[3-9]\d{8}$/.test(ph),'phone','Enter a valid BD mobile, e.g. 01712345678 or +8801712345678',$('#phone'))&&ok;
+ var phOk=isIntl()?(!ph||/^\+?[0-9]{7,15}$/.test(ph)):(!ph||/^(\+880|880|0)?1[3-9]\d{8}$/.test(ph));
+ ok=check(phOk,'phone',isIntl()?'Enter a valid phone with country code, e.g. +14155550123':msg('Enter a valid BD mobile, e.g. 01712345678 or +8801712345678','সঠিক মোবাইল নম্বর দিন'),$('#phone'))&&ok;
  var dobOk=true,dobMsg='';
  if(state.dob.day||state.dob.month||state.dob.year){
-  if(!(state.dob.day&&state.dob.month&&state.dob.year)){dobOk=false;dobMsg='Select day, month and year.';}
+  if(!(state.dob.day&&state.dob.month&&state.dob.year)){dobOk=false;dobMsg=msg('Select day, month and year.','দিন, মাস ও বছর বেছে নিন।');}
   else{var dt=new Date(Number(state.dob.year),Number(state.dob.month)-1,Number(state.dob.day));
-   if(dt.getDate()!==Number(state.dob.day)||dt.getMonth()!==Number(state.dob.month)-1){dobOk=false;dobMsg='That date does not exist.';}
-   else if(dt>new Date()){dobOk=false;dobMsg='Date of birth cannot be in the future.';}}}
+   if(dt.getDate()!==Number(state.dob.day)||dt.getMonth()!==Number(state.dob.month)-1){dobOk=false;dobMsg=msg('That date does not exist.','এই তারিখটি নেই।');}
+   else if(dt>new Date()){dobOk=false;dobMsg=msg('Date of birth cannot be in the future.','জন্ম তারিখ ভবিষ্যতের হতে পারে না।');}}}
  ok=check(dobOk,'dob',dobMsg,$('#dobDay'))&&ok;
  $$('.edu-card').forEach(function(card,i){var x=state.education[i]||{};var err=$('[data-edu-err]',card);
   var input=$('[data-k="result"]',card);var msg='';
   if(x.result!==''){var v=Number(x.result);
-   if(!isFinite(v))msg='Result must be a number.';
-   else if(x.resultType==='GPA'&&(v<0||v>5))msg='GPA must be between 0.00 and 5.00.';
-   else if(x.resultType==='CGPA'&&(v<0||v>4))msg='CGPA must be between 0.00 and 4.00.';
-   else if((x.resultType==='Division'||x.resultType==='Class')&&(v<1||v>3))msg=x.resultType+' must be 1, 2 or 3.';}
+   if(!isFinite(v))msg=isBn()?'ফলাফল সংখ্যায় দিতে হবে।':'Result must be a number.';
+   else if(x.resultType==='GPA'&&(v<0||v>5))msg=isBn()?'জিপিএ ০.০০ থেকে ৫.০০-এর মধ্যে হতে হবে।':'GPA must be between 0.00 and 5.00.';
+   else if(x.resultType==='CGPA'&&(v<0||v>4))msg=isBn()?'সিজিপিএ ০.০০ থেকে ৪.০০-এর মধ্যে হতে হবে।':'CGPA must be between 0.00 and 4.00.';
+   else if((x.resultType==='Division'||x.resultType==='Class')&&(v<1||v>3))msg=isBn()?(tr(x.resultType)+' ১, ২ বা ৩ হতে হবে।'):(x.resultType+' must be 1, 2 or 3.');}
   if(err)err.textContent=msg;if(input)input.classList.toggle('invalid',!!msg);
   if(msg){ok=false;if(!firstBad)firstBad=input;}});
  if(firstBad){firstBad.focus();firstBad.scrollIntoView({block:'center',behavior:'smooth'});
-  setStatus('Please fix the highlighted fields before printing.');}
+  setStatus(msg('Please fix the highlighted fields before printing.','প্রিন্টের আগে চিহ্নিত ঘরগুলো ঠিক করুন।'));}
  return ok;
 }
 
 /* ---------- photo ---------- */
 function handlePhotoFile(file){
  if(!file)return;
- if(FCP.validateImageFile){try{var v=FCP.validateImageFile(file);if(v===false||(v&&v.ok===false)){toast((v&&v.message)||'Please choose a valid image.');return;}}catch(e){}}
- if(!/^image\//.test(file.type)){toast('Please choose an image file.');return;}
- if(file.size>10*1024*1024){toast('Photo is larger than 10 MB.');return;}
+ if(FCP.validateImageFile){try{var v=FCP.validateImageFile(file);if(v===false||(v&&v.ok===false)){toast(msg('Please choose a valid image.','সঠিক ছবি বেছে নিন।'));return;}}catch(e){}}
+ if(!/^image\//.test(file.type)){toast(msg('Please choose an image file.','ছবির ফাইল বেছে নিন।'));return;}
+ if(file.size>10*1024*1024){toast(msg('Photo is larger than 10 MB.','ছবি ১০ মেগাবাইটের বেশি।'));return;}
  var url=URL.createObjectURL(file);var img=new Image();
  img.onload=function(){URL.revokeObjectURL(url);
   var max=800,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
@@ -702,14 +861,44 @@ function handlePhotoFile(file){
   c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
   var ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);
   ctx.drawImage(img,0,0,c.width,c.height);
-  state.photo.dataUrl=c.toDataURL('image/jpeg',0.9);sync(false);toast('Photo added ✓');};
- img.onerror=function(){URL.revokeObjectURL(url);toast('Could not read that image.');};
+  state.photo.dataUrl=c.toDataURL('image/jpeg',0.9);state.showPhoto=true;$('#showPhoto').checked=true;sync(false);toast(msg('Photo added ✓','ছবি যোগ হয়েছে ✓'));};
+ img.onerror=function(){URL.revokeObjectURL(url);toast(msg('Could not read that image.','ছবিটি পড়া যায়নি।'));};
  img.src=url;
 }
 
+var renderSkillChipsFn=null,renderHobbyChipsFn=null;
+function renderTitleList(){var dl=$('#titleList');dl.textContent='';
+ BD.jobTitles.forEach(function(t){var o=el('option');o.value=isBn()?(JOB_BN[t]||t):t;dl.appendChild(o);});
+ var cl=$('#countryList');if(cl){cl.textContent='';(BD.countries||[]).forEach(function(t){var o=el('option');o.value=t;cl.appendChild(o);});}}
+function renderObjectiveTemplates(){var ot=$('#objectiveTemplates');ot.textContent='';
+ OBJECTIVES.forEach(function(t,i){var b=el('button','chip',isBn()?('নমুনা '+bnNum(i+1)):('Template '+(i+1)));b.type='button';
+  b.title=isBn()?OBJECTIVES_BN[i]:t;
+  b.addEventListener('click',function(){$('#objective').value=isBn()?OBJECTIVES_BN[i]:t;sync();});ot.appendChild(b);});}
+function refreshDynamic(){
+ setupAddress('pres',state.present);setupAddress('perm',state.permanent);
+ $('#expList').textContent='';(state.experience.length?state.experience:[{}]).forEach(function(x){$('#expList').appendChild(expCard(x));});
+ $('#eduList').textContent='';(state.education.length?state.education:[{}]).forEach(function(x){$('#eduList').appendChild(eduCard(x));});
+ $('#refList').textContent='';(state.references.length?state.references:[{}]).forEach(function(x){$('#refList').appendChild(refCard(x));});
+ if(renderSkillChipsFn)renderSkillChipsFn();
+ if(renderHobbyChipsFn)renderHobbyChipsFn();
+ renderLanguages();renderTitleList();renderObjectiveTemplates();
+}
+function setCvLang(lang,enter){
+ collect();
+ /* convert site-suggested title/objective between languages */
+ if(lang==='bn'){if(JOB_BN[state.title])state.title=JOB_BN[state.title];
+  var oi=OBJECTIVES.indexOf(state.objective);if(oi>=0)state.objective=OBJECTIVES_BN[oi];
+  state.bnNumerals=true;}
+ else{var curTitle=$('#title').value.trim();if(JOB_EN[curTitle])state.title=JOB_EN[curTitle];
+  var oj=OBJECTIVES_BN.indexOf(state.objective);if(oj>=0)state.objective=OBJECTIVES[oj];}
+ state.cvLang=lang;
+ $('#title').value=state.title;$('#objective').value=state.objective;
+ if(enter){$('#cvChooser').hidden=true;$('#makerWrap').hidden=false;window.scrollTo(0,0);}
+ refreshDynamic();applyLangUI();render();save();
+}
 /* ---------- init ---------- */
 function init(){
- var dl=$('#titleList');BD.jobTitles.forEach(function(t){var o=el('option');o.value=t;dl.appendChild(o);});
+ renderTitleList();
  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
  fillSelect($('#dobDay'),Array.from({length:31},function(_,i){return String(i+1);}),'Day');
  fillSelect($('#dobMonth'),months.map(function(_,i){return String(i+1);}),'Month',months);
@@ -720,6 +909,10 @@ function init(){
  $('#dobDay').value=state.dob.day;$('#dobMonth').value=state.dob.month;$('#dobYear').value=state.dob.year;
  setupAddress('pres',state.present);setupAddress('perm',state.permanent);
  $('#sameAsPresent').checked=state.sameAsPresent;
+ $('#intlStreet').value=state.intl.street;$('#intlCity').value=state.intl.city;$('#intlState').value=state.intl.state;
+ $('#intlPostal').value=state.intl.postal;$('#intlCountry').value=state.intl.country;
+ $('#intlNationality').value=state.intlNationality;$('#dateFormat').value=state.dateFormat;
+ $('#showPhoto').checked=state.showPhoto!==false;
  $('#permBlock').style.display=state.sameAsPresent?'none':'';
  $('#declarationCheck').checked=state.declaration;$('#declDate').value=state.declDate;
  $('#declDate').max=todayISO();
@@ -733,8 +926,7 @@ function init(){
  $('#phonePrefix').addEventListener('click',function(){var v=$('#phone').value.trim().replace(/^(\+880|880|0)/,'');
   $('#phone').value='+880'+v;sync();$('#phone').focus();});
  /* objective templates */
- var ot=$('#objectiveTemplates');OBJECTIVES.forEach(function(t,i){var b=el('button','chip','Template '+(i+1));b.type='button';b.title=t;
-  b.addEventListener('click',function(){$('#objective').value=isBn()?OBJECTIVES_BN[i]:t;sync();});ot.appendChild(b);});
+ renderObjectiveTemplates();
  /* repeaters */
  (state.experience.length?state.experience:[{}]).forEach(function(x){$('#expList').appendChild(expCard(x));});
  (state.education.length?state.education:[{}]).forEach(function(x){$('#eduList').appendChild(eduCard(x));});
@@ -748,6 +940,7 @@ function init(){
  function renderHobbyChips(){var all=BD.hobbies.concat(state.hobbies.filter(function(x){return BD.hobbies.indexOf(x)<0;}));
   chipRow($('#hobbyChips'),all,state.hobbies,function(item){toggle(state.hobbies,item);renderHobbyChips();sync(false);});}
  function toggle(list,item){var i=list.indexOf(item);if(i>=0)list.splice(i,1);else list.push(item);}
+ renderSkillChipsFn=renderSkillChips;renderHobbyChipsFn=renderHobbyChips;
  renderSkillChips();renderHobbyChips();renderLanguages();
  $('#addSkill').addEventListener('click',function(){var v=$('#skillCustom').value.trim();if(!v)return;
   if(state.skills.indexOf(v)<0)state.skills.push(v);$('#skillCustom').value='';renderSkillChips();sync(false);});
@@ -755,7 +948,7 @@ function init(){
   if(state.hobbies.indexOf(v)<0)state.hobbies.push(v);$('#hobbyCustom').value='';renderHobbyChips();sync(false);});
  /* swatches + section toggles */
  var sw=$('#swatches');SWATCHES.forEach(function(col){var b=el('button','swatch');b.type='button';
-  b.style.background=col;b.setAttribute('aria-label','Accent colour '+col);
+  b.style.background=col;b.setAttribute('aria-label',isBn()?'রঙ বেছে নিন':'Accent colour');
   b.addEventListener('click',function(){$('#accent').value=col;sync();});sw.appendChild(b);});
  var st=$('#sectionToggles');SECTIONS.forEach(function(x){var l=el('label','check');
   var c=el('input');c.type='checkbox';c.dataset.section=x[0];c.checked=state.sections[x[0]]!==false;
@@ -769,10 +962,19 @@ function init(){
  dz.addEventListener('drop',function(e){e.preventDefault();var f=e.dataTransfer&&e.dataTransfer.files[0];handlePhotoFile(f);});
  document.addEventListener('paste',function(e){var items=(e.clipboardData||{}).items||[];
   for(var i=0;i<items.length;i++){if(/^image\//.test(items[i].type)){handlePhotoFile(items[i].getAsFile());break;}}});
- $('#removePhoto').addEventListener('click',function(){state.photo.dataUrl='';sync(false);toast('Photo removed.');});
+ $('#removePhoto').addEventListener('click',function(){state.photo.dataUrl='';sync(false);toast(msg('Photo removed.','ছবি সরানো হয়েছে।'));});
  $('#sameAsPresent').addEventListener('change',function(e){$('#permBlock').style.display=e.target.checked?'none':'';});
- $('#cvLangEn').addEventListener('click',function(){collect();state.cvLang='en';applyLangUI();render();save();});
- $('#cvLangBn').addEventListener('click',function(){collect();state.cvLang='bn';applyLangUI();render();save();});
+ $('#cvLangEn').addEventListener('click',function(){setCvLang('en',false);});
+ $('#cvLangBn').addEventListener('click',function(){setCvLang('bn',false);});
+ $('#cvLangIntl').addEventListener('click',function(){setCvLang('intl',false);});
+ $('#chooseBn').addEventListener('click',function(){setCvLang('bn',true);});
+ $('#chooseEn').addEventListener('click',function(){setCvLang('en',true);});
+ $('#chooseIntl').addEventListener('click',function(){setCvLang('intl',true);});
+ $('#backToChooser').addEventListener('click',function(){collect();save();
+  $('#makerWrap').hidden=true;$('#cvChooser').hidden=false;window.scrollTo(0,0);});
+ /* direct entry from homepage buttons: cv.html?cv=bn|en|intl */
+ var q=null;try{q=new URLSearchParams(location.search).get('cv');}catch(e){}
+ if(q==='bn'||q==='en'||q==='intl')setCvLang(q,true);
  $('#bnNumerals').addEventListener('change',function(){collect();applyLangUI();render();save();});
  /* live sync */
  $('#cvForm').addEventListener('input',function(){sync();});
@@ -780,9 +982,9 @@ function init(){
  $('#cvForm').addEventListener('click',function(){setTimeout(applyLangUI,0);});
  $('#printBtn').addEventListener('click',function(){if(validate()){render();window.print();}});
  $('#clearBtn').addEventListener('click',function(){
-  if(!confirm('Clear your CV data and photo from this device? Theme and language choices will be kept.'))return;
+  if(!confirm(msg('Clear your CV data and photo from this device? Theme and language choices will be kept.','এই ডিভাইস থেকে আপনার সিভি ও ছবি মুছবেন? থিম ও ভাষার পছন্দ থাকবে।')))return;
   try{localStorage.removeItem(KEY);}catch(e){}
-  var keepLang=state.cvLang,keepNum=state.bnNumerals;state=defaults();state.cvLang=keepLang;state.bnNumerals=keepNum;
+  var keepLang=state.cvLang,keepNum=state.bnNumerals;state=defaults();state.cvLang=keepLang;state.bnNumerals=keepNum;state.showPhoto=true;
   /* reset form in place */
   $('#cvForm').reset();
   $('#expList').textContent='';$('#expList').appendChild(expCard({}));
@@ -796,7 +998,7 @@ function init(){
   $$('#sectionToggles input').forEach(function(c){c.checked=true;});
   renderSkillChips();renderHobbyChips();renderLanguages();applyLangUI();
   $$('.err').forEach(function(e){e.textContent='';});
-  render();setStatus('CV data and photo cleared from this device.');});
+  render();setStatus(msg('CV data and photo cleared from this device.','এই ডিভাইস থেকে সিভি ও ছবি মুছে ফেলা হয়েছে।'));});
  applyLangUI();render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
