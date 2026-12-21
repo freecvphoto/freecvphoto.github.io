@@ -64,3 +64,6 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 3. `feedback.js`-এ নিজের Google Form ID বসান।
 4. কয়েক মিনিট পর https://freecvphoto.github.io/ খুলে যাচাই করুন।
 অথবা Muse-কে GitHub access দিলে পরের বার সরাসরি push করে দেওয়া যাবে।
+
+## বাংলা CV (2026-12-22)
+- CV Maker-এ English CV / বাংলা CV toggle: বাংলা মোডে সব heading/label বাংলায়, বাংলা font (Hind Siliguri/Noto Sans Bengali), বাংলা সংখ্যা toggle (ফোন/ইমেইল অপরিবর্তিত), বিভাগ/জেলার বাংলা নামসহ ঠিকানা (উপজেলার নাম ইংরেজিতে থাকে, কারণ data-তে বাংলা উপজেলা নেই), ভাষা বদলালে তথ্য/ছবি হারায় না।

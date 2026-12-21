@@ -14,6 +14,8 @@
 <meta name="theme-color" content="#0b6e4f">
 <link rel="icon" href="favicon.svg" sizes="any">
 <link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <style>
 :root{--accent:#0b6e4f}
@@ -75,6 +77,13 @@ textarea{min-height:76px;resize:vertical}
 .sig{margin-top:34px;display:flex;justify-content:space-between;gap:20px;break-inside:avoid}
 .sig .line{border-top:1px solid #333;padding-top:4px;min-width:55mm;text-align:center}
 section.cv-sec{break-inside:avoid}
+.cv-lang-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px solid var(--accent);border-radius:12px;padding:12px 14px;margin:14px 0;background:#0b6e4f14}
+.cv-lang-bar .seg{display:flex;border:1px solid var(--accent);border-radius:999px;overflow:hidden}
+.cv-lang-bar .seg button{border:0;background:transparent;color:inherit;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.cv-lang-bar .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+#cvSheet.cv-bn,#cvSheet.template-minimal.cv-bn{font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+#cvSheet.cv-bn h2{text-transform:none;letter-spacing:0}
+.bn-font{font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
 /* Modern sidebar */
 #cvSheet.template-modern{padding:0;display:grid;grid-template-columns:68mm 1fr}
 #cvSheet.template-modern .side{background:var(--accent);color:#fff;padding:14mm 9mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -113,9 +122,17 @@ section.cv-sec{break-inside:avoid}
   </nav>
 </header>
 <main>
-  <h1>Free CV Maker / ফ্রি সিভি মেকার</h1>
+  <h1>Free CV Maker — English CV / <span class="bn-font">বাংলা CV</span></h1>
   <p>Click and select — typing is optional for most fields. Your CV data and photo stay on this device only (localStorage); nothing is uploaded. / আপনার তথ্য এই ডিভাইসেই থাকে, কোথাও আপলোড হয় না।</p>
   <p id="status" role="status" aria-live="polite"></p>
+  <div class="cv-lang-bar" role="group" aria-label="CV language / সিভির ভাষা">
+    <strong>CV Language / সিভির ভাষা:</strong>
+    <div class="seg">
+      <button type="button" id="cvLangEn" aria-pressed="true">English CV</button>
+      <button type="button" id="cvLangBn" class="bn-font" aria-pressed="false">বাংলা CV</button>
+    </div>
+    <label class="check" style="margin:0"><input type="checkbox" id="bnNumerals" checked> <span class="bn-font">বাংলা সংখ্যা (০১২৩)</span></label>
+  </div>
   <div class="layout">
   <div class="form-col">
   <form id="cvForm" novalidate>
@@ -298,6 +315,90 @@ var OBJECTIVES=[
  'To build a long-term career in a reputed organisation where I can use my skills, learn continuously, and contribute to the team\u2019s success.',
  'Seeking a challenging position where my education and experience can add value, while I grow professionally with the organisation.',
  'To obtain a responsible role that matches my abilities and dedication, and to serve the organisation with honesty and hard work.'];
+
+var OBJECTIVES_BN=[
+ 'একটি স্বনামধন্য প্রতিষ্ঠানে দীর্ঘমেয়াদি ক্যারিয়ার গড়তে চাই, যেখানে আমার দক্ষতা কাজে লাগিয়ে ক্রমাগত শিখতে পারব এবং দলের সাফল্যে অবদান রাখতে পারব।',
+ 'এমন একটি চ্যালেঞ্জিং পদে কাজ করতে চাই যেখানে আমার শিক্ষা ও অভিজ্ঞতা প্রতিষ্ঠানের জন্য মূল্য যোগ করবে এবং আমিও পেশাগতভাবে এগিয়ে যাব।',
+ 'আমার যোগ্যতা ও নিষ্ঠার সঙ্গে মানানসই একটি দায়িত্বশীল পদ পেতে চাই এবং সততা ও কঠোর পরিশ্রম দিয়ে প্রতিষ্ঠানকে সেবা দিতে চাই।'];
+var T_BN={objective:'ক্যারিয়ার উদ্দেশ্য',summary:'পেশাগত সারসংক্ষেপ',experience:'কর্ম-অভিজ্ঞতা',education:'শিক্ষাগত যোগ্যতা',
+ skills:'দক্ষতা',languages:'ভাষা',training:'প্রশিক্ষণ ও সার্টিফিকেট',hobbies:'শখ ও আগ্রহ',personal:'ব্যক্তিগত তথ্য',
+ references:'রেফারেন্স',declaration:'অঙ্গীকার / ঘোষণা',father:'পিতার নাম',mother:'মাতার নাম',dob:'জন্ম তারিখ',
+ gender:'লিঙ্গ',marital:'বৈবাহিক অবস্থা',religion:'ধর্ম',blood:'রক্তের গ্রুপ',height:'উচ্চতা',nationality:'জাতীয়তা',
+ presentAddr:'বর্তমান ঠিকানা',permanentAddr:'স্থায়ী ঠিকানা',present:'বর্তমান',board:'বোর্ড',date:'তারিখ',
+ signature:'স্বাক্ষর',yourName:'আপনার নাম',post:'ডাকঘর'};
+var VALUE_BN={'Male':'পুরুষ','Female':'মহিলা','Other':'অন্যান্য','Single':'অবিবাহিত','Married':'বিবাহিত','Divorced':'তালাকপ্রাপ্ত','Widowed':'বিধবা/বিপত্নীক',
+ 'Islam':'ইসলাম','Hinduism':'হিন্দু','Buddhism':'বৌদ্ধ','Christianity':'খ্রিস্টান','Bangladeshi':'বাংলাদেশি','Indian':'ভারতীয়','Pakistani':'পাকিস্তানি','Nepalese':'নেপালি','Sri Lankan':'শ্রীলঙ্কান',
+ 'SSC':'এসএসসি','HSC':'এইচএসসি','Diploma':'ডিপ্লোমা','Honours':'অনার্স','Masters':'মাস্টার্স','GPA':'জিপিএ','CGPA':'সিজিপিএ','Division':'বিভাগ','Class':'শ্রেণি',
+ 'Dhaka':'ঢাকা','Chattogram':'চট্টগ্রাম','Rajshahi':'রাজশাহী','Khulna':'খুলনা','Barishal':'বরিশাল','Sylhet':'সিলেট','Cumilla':'কুমিল্লা','Mymensingh':'ময়মনসিংহ','Dinajpur':'দিনাজপুর','Madrasah':'মাদ্রাসা','Technical':'কারিগরি','University/Other':'বিশ্ববিদ্যালয়/অন্যান্য',
+ 'Science':'বিজ্ঞান','Humanities':'মানবিক','Business Studies':'ব্যবসায় শিক্ষা','General':'সাধারণ','Vocational':'ভোকেশনাল','Computer Science':'কম্পিউটার বিজ্ঞান','Accounting':'হিসাববিজ্ঞান','Management':'ব্যবস্থাপনা','Marketing':'মার্কেটিং','Finance':'ফিন্যান্স','English':'ইংরেজি','Bangla':'বাংলা','Mathematics':'গণিত','Physics':'পদার্থবিজ্ঞান','Chemistry':'রসায়ন','Biology':'জীববিজ্ঞান','Islamic Studies':'ইসলাম শিক্ষা',
+ 'Native':'মাতৃভাষা','Fluent':'সাবলীল','Good':'ভালো','Basic':'প্রাথমিক','Reading & Writing':'পড়া ও লেখা',
+ 'Hindi':'হিন্দি','Urdu':'উর্দু','Arabic':'আরবি','Chinese':'চীনা','Japanese':'জাপানি','Korean':'কোরিয়ান','French':'ফরাসি','German':'জার্মান','Spanish':'স্প্যানিশ',
+ 'MS Word':'এমএস ওয়ার্ড','MS Excel':'এমএস এক্সেল','MS PowerPoint':'এমএস পাওয়ারপয়েন্ট','Email & Internet':'ইমেইল ও ইন্টারনেট','Typing (Bangla)':'টাইপিং (বাংলা)','Typing (English)':'টাইপিং (ইংরেজি)','Data Entry':'ডেটা এন্ট্রি','Accounting Software':'অ্যাকাউন্টিং সফটওয়্যার','Photoshop':'ফটোশপ','Illustrator':'ইলাস্ট্রেটর','Video Editing':'ভিডিও এডিটিং','Web Design':'ওয়েব ডিজাইন','Customer Service':'কাস্টমার সার্ভিস','Communication':'যোগাযোগ','Team Work':'দলগত কাজ','Time Management':'সময় ব্যবস্থাপনা','Sales':'বিক্রয়','Driving':'ড্রাইভিং','Electrical Work':'ইলেকট্রিক্যাল কাজ','Machine Operation':'মেশিন পরিচালনা','Quality Control':'মান নিয়ন্ত্রণ','Inventory Management':'ইনভেন্টরি ব্যবস্থাপনা','Cash Handling':'নগদ অর্থ ব্যবস্থাপনা','Report Writing':'রিপোর্ট লেখা','Problem Solving':'সমস্যা সমাধান',
+ 'Reading':'বই পড়া','Travelling':'ভ্রমণ','Photography':'ফটোগ্রাফি','Gardening':'বাগান করা','Cooking':'রান্না','Cricket':'ক্রিকেট','Football':'ফুটবল','Badminton':'ব্যাডমিন্টন','Music':'সংগীত','Drawing':'ছবি আঁকা','Fishing':'মাছ ধরা','Volunteering':'স্বেচ্ছাসেবা','Writing':'লেখালেখি','Movies':'সিনেমা','Technology':'প্রযুক্তি','Exercise':'ব্যায়াম'};
+var MONTHS_BN=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+function isBn(){return state.cvLang==='bn';}
+function T(k,en){return isBn()?(T_BN[k]||en):en;}
+function tr(v){return isBn()?(VALUE_BN[v]||v):v;}
+function bnNum(v){v=String(v==null?'':v);if(!isBn()||state.bnNumerals===false)return v;
+ return v.replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[Number(d)];});}
+var FORM_BN={'Photo / ছবি':'ছবি','Personal / ব্যক্তিগত তথ্য':'ব্যক্তিগত তথ্য','Address / ঠিকানা':'ঠিকানা','Objective & Summary':'উদ্দেশ্য ও সারসংক্ষেপ',
+ 'Experience / অভিজ্ঞতা':'অভিজ্ঞতা','Education / শিক্ষা':'শিক্ষাগত যোগ্যতা','Skills / দক্ষতা':'দক্ষতা','Languages / ভাষা':'ভাষা','Hobbies / শখ':'শখ',
+ 'Training / প্রশিক্ষণ':'প্রশিক্ষণ','References / রেফারেন্স':'রেফারেন্স','Declaration / ঘোষণা':'অঙ্গীকার / ঘোষণা','Design / ডিজাইন':'ডিজাইন',
+ 'Choose photo file':'ছবি বেছে নিন','Zoom':'জুম','Horizontal position':'ডান-বাম অবস্থান','Vertical position':'উপর-নিচ অবস্থান','Remove photo':'ছবি সরান',
+ 'Full name / পুরো নাম *':'পুরো নাম *','Job title / পদের নাম':'পদের নাম','Email':'ইমেইল','Phone / মোবাইল':'মোবাইল নম্বর',
+ 'Date of birth / জন্ম তারিখ':'জন্ম তারিখ','Day':'দিন','Month':'মাস','Year':'বছর','Gender':'লিঙ্গ','Marital status':'বৈবাহিক অবস্থা',
+ 'Religion':'ধর্ম','Blood group':'রক্তের গ্রুপ','Height':'উচ্চতা','Nationality':'জাতীয়তা','Nationality (if Other, type here)':'জাতীয়তা (অন্যান্য হলে লিখুন)',
+ "Father's name":'পিতার নাম',"Mother's name":'মাতার নাম','Present address':'বর্তমান ঠিকানা','Permanent address':'স্থায়ী ঠিকানা',
+ 'Division':'বিভাগ','District':'জেলা','Upazila':'উপজেলা','Village / Area / Road':'গ্রাম / এলাকা / রোড','Post office':'ডাকঘর',
+ 'Permanent address same as present':'স্থায়ী ঠিকানা বর্তমান ঠিকানার মতোই','Career objective templates (click to insert)':'উদ্দেশ্যের নমুনা (ক্লিক করলে বসবে)',
+ 'Career objective':'ক্যারিয়ার উদ্দেশ্য','Professional summary':'পেশাগত সারসংক্ষেপ','+ Add experience':'+ অভিজ্ঞতা যোগ করুন','+ Add education':'+ শিক্ষা যোগ করুন',
+ 'Click to select skills':'ক্লিক করে দক্ষতা বেছে নিন','Add your own skill':'নিজের দক্ষতা যোগ করুন','Add skill':'যোগ করুন',
+ 'Click a language to add it, then choose proficiency':'ভাষায় ক্লিক করুন, তারপর দক্ষতার মাত্রা বেছে নিন',
+ 'Click to select hobbies':'ক্লিক করে শখ বেছে নিন','Add your own hobby':'নিজের শখ যোগ করুন','Add hobby':'যোগ করুন',
+ 'Training & certificates (one per line)':'প্রশিক্ষণ ও সার্টিফিকেট (প্রতি লাইনে একটি)','+ Add reference':'+ রেফারেন্স যোগ করুন',
+ 'Include declaration & signature':'অঙ্গীকার ও স্বাক্ষর রাখুন','Date':'তারিখ','Template':'টেমপ্লেট','Classic':'ক্লাসিক','Modern (sidebar)':'মডার্ন (সাইডবার)','Minimal':'মিনিমাল',
+ 'Accent colour':'রঙ বেছে নিন','Custom colour':'নিজের রঙ','Show / hide sections':'অংশ দেখান / লুকান',
+ '🖨 Print / Save PDF':'🖨 প্রিন্ট / PDF সেভ করুন','Clear CV data & photo':'CV-র তথ্য ও ছবি মুছুন','Preview':'প্রিভিউ',
+ 'Job role':'পদের নাম','Company / organisation':'প্রতিষ্ঠান','Start year':'শুরুর বছর','End year':'শেষের বছর','Present (still working)':'বর্তমানে কর্মরত',
+ 'Description':'বিবরণ','Level':'স্তর','Custom level':'নিজের স্তর','Institution':'প্রতিষ্ঠান','Board / University':'বোর্ড / বিশ্ববিদ্যালয়',
+ 'Group / Subject':'গ্রুপ / বিষয়','Custom group/subject':'নিজের গ্রুপ/বিষয়','Passing year':'পাসের বছর','Result type':'ফলাফলের ধরন','Result':'ফলাফল',
+ 'Name':'নাম','Designation':'পদবি','Organisation':'প্রতিষ্ঠান','Phone':'মোবাইল','Language':'ভাষা','Proficiency':'দক্ষতার মাত্রা','Remove':'সরান',
+ 'Objective':'উদ্দেশ্য','Summary':'সারসংক্ষেপ','Experience':'অভিজ্ঞতা','Education':'শিক্ষা','Skills':'দক্ষতা','Languages':'ভাষা','Training':'প্রশিক্ষণ',
+ 'Hobbies':'শখ','Personal details':'ব্যক্তিগত তথ্য','References':'রেফারেন্স','Declaration':'অঙ্গীকার',
+ 'Select…':'বেছে নিন…','Select division…':'বিভাগ বেছে নিন…','Select district…':'জেলা বেছে নিন…','Select upazila…':'উপজেলা বেছে নিন…',
+ 'Start year':'শুরুর বছর','End year':'শেষের বছর','Passing year':'পাসের বছর',
+ 'January':'জানুয়ারি','February':'ফেব্রুয়ারি','March':'মার্চ','April':'এপ্রিল','May':'মে','June':'জুন','July':'জুলাই','August':'আগস্ট','September':'সেপ্টেম্বর','October':'অক্টোবর','November':'নভেম্বর','December':'ডিসেম্বর',
+ 'Template 1':'নমুনা ১','Template 2':'নমুনা ২','Template 3':'নমুনা ৩'};
+var PLACEHOLDER_BN={'Start typing or pick…':'লিখুন অথবা বেছে নিন…','2–3 lines about your experience and strengths…':'আপনার অভিজ্ঞতা ও শক্তির কথা ২–৩ লাইনে লিখুন…',
+ 'e.g. Sales Executive':'যেমন: সেলস এক্সিকিউটিভ','Main duties, one per line':'প্রধান দায়িত্ব, প্রতি লাইনে একটি',
+ 'Custom level (if Other)':'নিজের স্তর (অন্যান্য হলে)','Custom group/subject (if Other)':'নিজের গ্রুপ/বিষয় (অন্যান্য হলে)',
+ 'e.g. Computer Office Application — 6 months, 2023':'যেমন: কম্পিউটার অফিস অ্যাপ্লিকেশন — ৬ মাস, ২০২৩'};
+function translateTextNodes(root){
+ var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);var nodes=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(function(n){var raw=n.nodeValue;var key=raw.trim();if(!key)return;
+  if(n.__en==null)n.__en=raw;
+  var enKey=n.__en.trim();
+  var bn=FORM_BN[enKey]||VALUE_BN[enKey];
+  if(isBn()&&bn)n.nodeValue=n.__en.replace(enKey,bn);
+  else if(isBn()&&/^[0-9]+$/.test(enKey))n.nodeValue=n.__en.replace(enKey,bnNum(enKey));
+  else n.nodeValue=n.__en;});
+}
+function applyLangUI(){
+ $('#cvLangEn').setAttribute('aria-pressed',isBn()?'false':'true');
+ $('#cvLangBn').setAttribute('aria-pressed',isBn()?'true':'false');
+ $('#bnNumerals').checked=state.bnNumerals!==false;
+ document.documentElement.lang=isBn()?'bn':'en';
+ var form=$('#cvForm');if(form)translateTextNodes(form);
+ translateTextNodes($('.preview-wrap h2'));
+ $$('input[placeholder],textarea[placeholder]').forEach(function(n){
+  if(n.__phEn==null)n.__phEn=n.placeholder;
+  n.placeholder=isBn()?(PLACEHOLDER_BN[n.__phEn]||n.__phEn):n.__phEn;});
+ var dz=$('#dropZone');
+ if(dz){dz.innerHTML=isBn()?'এখানে ক্লিক করে, ছবি টেনে এনে বা পেস্ট (Ctrl+V) করে ছবি দিন<br><span class="hint">JPG/PNG/WebP, সর্বোচ্চ ১০ MB। স্বচ্ছ অংশ সাদা হবে।</span>'
+  :'Click, drop, or paste (Ctrl+V) your photo here<br><span class="hint">JPG/PNG/WebP, max 10 MB. Transparent areas become white.</span>';}
+}
+
 var EMAIL_DOMAINS=['@gmail.com','@yahoo.com','@outlook.com','@hotmail.com','@icloud.com'];
 var SWATCHES=['#0b6e4f','#1d4ed8','#7c3aed','#b3261e','#0f766e','#b45309','#111827','#be185d'];
 
@@ -312,8 +413,9 @@ function defaults(){var sec={};SECTIONS.forEach(function(x){sec[x[0]]=true;});
  return{v:1,name:'',title:'',email:'',phone:'',dob:{day:'',month:'',year:''},gender:'',marital:'',religion:'',blood:'',height:'',
  nationality:'Bangladeshi',nationalityCustom:'',father:'',mother:'',present:addr(),permanent:addr(),sameAsPresent:false,
  objective:'',summary:'',training:'',experience:[],education:[],skills:[],languages:[],hobbies:[],references:[],
- declaration:true,declDate:todayISO(),template:'classic',accent:'#0b6e4f',sections:sec,
+ declaration:true,declDate:todayISO(),cvLang:defaultCvLang(),bnNumerals:true,template:'classic',accent:'#0b6e4f',sections:sec,
  photo:{dataUrl:'',zoom:100,x:50,y:50}};}
+function defaultCvLang(){try{if(localStorage.getItem('fcp-lang')==='bn')return'bn';}catch(e){}return /^bn/i.test(navigator.language||'')?'bn':'en';}
 function todayISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function sanitize(raw){
  var d=defaults(); if(!isObj(raw)||raw.v!==1) return d;
@@ -322,6 +424,7 @@ function sanitize(raw){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.declDate))d.declDate=todayISO();
  var dob=isObj(raw.dob)?raw.dob:{}; d.dob={day:s(dob.day),month:s(dob.month),year:s(dob.year)};
  d.present=addr(raw.present); d.permanent=addr(raw.permanent);
+ d.cvLang=(raw.cvLang==='bn'||raw.cvLang==='en')?raw.cvLang:defaultCvLang();d.bnNumerals=raw.bnNumerals!==false;
  d.sameAsPresent=raw.sameAsPresent===true; d.declaration=raw.declaration!==false;
  d.experience=arr(raw.experience).filter(isObj).map(function(x){return{role:s(x.role),company:s(x.company),start:s(x.start),end:s(x.end),present:x.present===true,desc:s(x.desc)};});
  d.education=arr(raw.education).filter(isObj).map(function(x){return{level:s(x.level),levelCustom:s(x.levelCustom),institution:s(x.institution),board:s(x.board),group:s(x.group),groupCustom:s(x.groupCustom),year:s(x.year),resultType:s(x.resultType)||'GPA',result:s(x.result)};});
@@ -374,6 +477,8 @@ function setupAddress(prefix,data){
 function readAddress(prefix){return{division:$('#'+prefix+'Division').value,district:$('#'+prefix+'District').value,
  upazila:$('#'+prefix+'Upazila').value,village:$('#'+prefix+'Village').value.trim(),post:$('#'+prefix+'Post').value.trim()};}
 function composeAddress(a){if(!a)return'';
+ if(isBn()){var dv=BD.divisions[a.division];var dt=dv&&dv.districts[a.district];
+  return [bnNum(a.village),a.post?(T_BN.post+': '+bnNum(a.post)):'',a.upazila,dt?dt.bn:a.district,dv?dv.bn:a.division].filter(Boolean).join(', ');}
  return [a.village,a.post?('Post: '+a.post):'',a.upazila,a.district,a.division].filter(Boolean).join(', ');}
 
 /* ---------- repeatable cards ---------- */
@@ -447,6 +552,7 @@ function collect(){
  state.present=readAddress('pres');state.permanent=readAddress('perm');
  state.sameAsPresent=$('#sameAsPresent').checked;
  state.declaration=$('#declarationCheck').checked;
+ var bnEl=$('#bnNumerals');if(bnEl)state.bnNumerals=bnEl.checked;
  state.experience=readCards('.exp-card');state.education=readCards('.edu-card');state.references=readCards('.ref-card');
  var t=$('input[name="template"]:checked');if(t)state.template=t.value;
  state.accent=$('#accent').value;
@@ -459,66 +565,66 @@ function sync(collectFirst){ if(collectFirst!==false)collect(); render(); save()
 function sectionNode(key,title){var sec=el('section','cv-sec');sec.dataset.key=key;sec.appendChild(el('h2',null,title));return sec;}
 function lines(text){return s(text).split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);}
 function dobText(){var d=state.dob;if(!d.day||!d.month||!d.year)return'';
- var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
- return Number(d.day)+' '+(months[Number(d.month)-1]||'')+' '+d.year;}
+ var months=isBn()?MONTHS_BN:['January','February','March','April','May','June','July','August','September','October','November','December'];
+ return bnNum(Number(d.day))+' '+(months[Number(d.month)-1]||'')+' '+bnNum(d.year);}
 function render(){
  var sheet=$('#cvSheet');sheet.textContent='';
- sheet.className='template-'+state.template;
+ sheet.className='template-'+state.template+(isBn()?' cv-bn':'');sheet.lang=isBn()?'bn':'en';
  sheet.style.setProperty('--accent',state.accent);
  document.documentElement.style.setProperty('--accent',state.accent);
  var show=function(k){return state.sections[k]!==false;};
  var secs={};
- if(show('objective')&&state.objective){secs.objective=sectionNode('objective','Career Objective');secs.objective.appendChild(el('p',null,state.objective));}
- if(show('summary')&&state.summary){secs.summary=sectionNode('summary','Professional Summary');secs.summary.appendChild(el('p',null,state.summary));}
+ if(show('objective')&&state.objective){secs.objective=sectionNode('objective',T('objective','Career Objective'));var oi=OBJECTIVES.indexOf(state.objective);secs.objective.appendChild(el('p',null,isBn()&&oi>=0?OBJECTIVES_BN[oi]:state.objective));}
+ if(show('summary')&&state.summary){secs.summary=sectionNode('summary',T('summary','Professional Summary'));secs.summary.appendChild(el('p',null,state.summary));}
  if(show('experience')&&state.experience.some(function(x){return x.role||x.company;})){
-  secs.experience=sectionNode('experience','Work Experience');
+  secs.experience=sectionNode('experience',T('experience','Work Experience'));
   state.experience.forEach(function(x){if(!x.role&&!x.company)return;var e=el('div','entry');
    var top=el('div','top');top.appendChild(el('span',null,x.role||''));
-   top.appendChild(el('span',null,[x.start,x.present?'Present':x.end].filter(Boolean).join(' – ')));e.appendChild(top);
+   top.appendChild(el('span',null,bnNum([x.start,x.present?T('present','Present'):x.end].filter(Boolean).join(' – '))));e.appendChild(top);
    if(x.company)e.appendChild(el('div','sub',x.company));
    lines(x.desc).forEach(function(l){e.appendChild(el('p',null,'• '+l));});
    secs.experience.appendChild(e);});}
  if(show('education')&&state.education.some(function(x){return x.level||x.institution;})){
-  secs.education=sectionNode('education','Education');
+  secs.education=sectionNode('education',T('education','Education'));
   state.education.forEach(function(x){if(!x.level&&!x.institution)return;var e=el('div','entry');
    var lvl=x.level==='Other'&&x.levelCustom?x.levelCustom:x.level;
    var grp=x.group==='Other'&&x.groupCustom?x.groupCustom:x.group;
-   var top=el('div','top');top.appendChild(el('span',null,[lvl,grp].filter(Boolean).join(' — ')));
-   top.appendChild(el('span',null,x.year||''));e.appendChild(top);
-   var bits=[x.institution,x.board?('Board: '+x.board):'',x.result?(x.resultType+': '+x.result):''].filter(Boolean);
+   var top=el('div','top');top.appendChild(el('span',null,[tr(lvl),tr(grp)].filter(Boolean).join(' — ')));
+   top.appendChild(el('span',null,bnNum(x.year||'')));e.appendChild(top);
+   var bits=[x.institution,x.board?(T('board','Board')+': '+tr(x.board)):'',x.result?(tr(x.resultType)+': '+bnNum(x.result)):''].filter(Boolean);
    if(bits.length)e.appendChild(el('p',null,bits.join(' | ')));
    secs.education.appendChild(e);});}
- if(show('skills')&&state.skills.length){secs.skills=sectionNode('skills','Skills');
-  var tl=el('div','taglist');state.skills.forEach(function(x){tl.appendChild(el('span',null,x));});secs.skills.appendChild(tl);}
- if(show('languages')&&state.languages.length){secs.languages=sectionNode('languages','Languages');
-  state.languages.forEach(function(l){secs.languages.appendChild(el('p',null,l.name+' — '+l.level));});}
- if(show('training')&&lines(state.training).length){secs.training=sectionNode('training','Training & Certificates');
-  lines(state.training).forEach(function(l){secs.training.appendChild(el('p',null,'• '+l));});}
- if(show('hobbies')&&state.hobbies.length){secs.hobbies=sectionNode('hobbies','Hobbies & Interests');
-  var th=el('div','taglist');state.hobbies.forEach(function(x){th.appendChild(el('span',null,x));});secs.hobbies.appendChild(th);}
+ if(show('skills')&&state.skills.length){secs.skills=sectionNode('skills',T('skills','Skills'));
+  var tl=el('div','taglist');state.skills.forEach(function(x){tl.appendChild(el('span',null,tr(x)));});secs.skills.appendChild(tl);}
+ if(show('languages')&&state.languages.length){secs.languages=sectionNode('languages',T('languages','Languages'));
+  state.languages.forEach(function(l){secs.languages.appendChild(el('p',null,tr(l.name)+' — '+tr(l.level)));});}
+ if(show('training')&&lines(state.training).length){secs.training=sectionNode('training',T('training','Training & Certificates'));
+  lines(state.training).forEach(function(l){secs.training.appendChild(el('p',null,'• '+bnNum(l)));});}
+ if(show('hobbies')&&state.hobbies.length){secs.hobbies=sectionNode('hobbies',T('hobbies','Hobbies & Interests'));
+  var th=el('div','taglist');state.hobbies.forEach(function(x){th.appendChild(el('span',null,tr(x)));});secs.hobbies.appendChild(th);}
  if(show('personal')){
   var nat=state.nationality==='Other'&&state.nationalityCustom?state.nationalityCustom:state.nationality;
   var perm=state.sameAsPresent?state.present:state.permanent;
-  var rows=[["Father's Name",state.father],["Mother's Name",state.mother],['Date of Birth',dobText()],
-   ['Gender',state.gender],['Marital Status',state.marital],['Religion',state.religion],
-   ['Blood Group',state.blood],['Height',state.height],['Nationality',nat],
-   ['Present Address',composeAddress(state.present)],['Permanent Address',composeAddress(perm)]]
+  var rows=[[T('father',"Father's Name"),state.father],[T('mother',"Mother's Name"),state.mother],[T('dob','Date of Birth'),dobText()],
+   [T('gender','Gender'),tr(state.gender)],[T('marital','Marital Status'),tr(state.marital)],[T('religion','Religion'),tr(state.religion)],
+   [T('blood','Blood Group'),state.blood],[T('height','Height'),bnNum(state.height)],[T('nationality','Nationality'),tr(nat)],
+   [T('presentAddr','Present Address'),composeAddress(state.present)],[T('permanentAddr','Permanent Address'),composeAddress(perm)]]
    .filter(function(r){return r[1];});
-  if(rows.length){secs.personal=sectionNode('personal','Personal Details');var dl=el('dl','kv');
+  if(rows.length){secs.personal=sectionNode('personal',T('personal','Personal Details'));var dl=el('dl','kv');
    rows.forEach(function(r){dl.appendChild(el('dt',null,r[0]));dl.appendChild(el('dd',null,r[1]));});
    secs.personal.appendChild(dl);}}
  if(show('references')&&state.references.some(function(x){return x.name;})){
-  secs.references=sectionNode('references','References');
+  secs.references=sectionNode('references',T('references','References'));
   state.references.forEach(function(x){if(!x.name)return;var e=el('div','entry');
    e.appendChild(el('div','top',x.name));
    var bits=[x.designation,x.org,x.phone].filter(Boolean);if(bits.length)e.appendChild(el('p',null,bits.join(' | ')));
    secs.references.appendChild(e);});}
  if(show('declaration')&&state.declaration){
-  secs.declaration=sectionNode('declaration','Declaration');
-  secs.declaration.appendChild(el('p',null,'I, '+(state.name||'the undersigned')+', declare that the information given above is true and correct to the best of my knowledge.'));
+  secs.declaration=sectionNode('declaration',T('declaration','Declaration'));
+  secs.declaration.appendChild(el('p',null,isBn()?('আমি, '+(state.name||'নিম্নস্বাক্ষরকারী')+', অঙ্গীকার করছি যে উপরে দেওয়া তথ্য আমার জ্ঞানমতে সত্য ও সঠিক।'):('I, '+(state.name||'the undersigned')+', declare that the information given above is true and correct to the best of my knowledge.')));
   var sig=el('div','sig');
-  var left=el('div');left.appendChild(el('p',null,'Date: '+formatDate(state.declDate)));sig.appendChild(left);
-  var right=el('div','line',state.name||'Signature');sig.appendChild(right);
+  var left=el('div');left.appendChild(el('p',null,T('date','Date')+': '+formatDate(state.declDate)));sig.appendChild(left);
+  var right=el('div','line',state.name||T('signature','Signature'));sig.appendChild(right);
   secs.declaration.appendChild(sig);}
  /* header */
  var head=el('div','cv-head');
@@ -528,7 +634,7 @@ function render(){
   pi2.style.transform='scale('+(state.photo.zoom/100)+')';
   pi2.style.transformOrigin=state.photo.x+'% '+state.photo.y+'%';photoImg.appendChild(pi2);}
  var headText=el('div');
- headText.appendChild(el('h1',null,state.name||'Your Name'));
+ headText.appendChild(el('h1',null,state.name||T('yourName','Your Name')));
  if(state.title)headText.appendChild(el('p','cv-title',state.title));
  var contact=[state.phone,state.email,composeAddress(state.present)].filter(Boolean).join('  |  ');
  if(contact)headText.appendChild(el('p','cv-contact',contact));
@@ -548,8 +654,8 @@ function render(){
  $('#photoYVal').textContent=state.photo.y+'%';
 }
 function formatDate(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return'';
- var p=iso.split('-');var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
- return Number(p[2])+' '+months[Number(p[1])-1]+' '+p[0];}
+ var p=iso.split('-');var months=isBn()?MONTHS_BN:['January','February','March','April','May','June','July','August','September','October','November','December'];
+ return bnNum(Number(p[2]))+' '+months[Number(p[1])-1]+' '+bnNum(p[0]);}
 
 /* ---------- validation ---------- */
 function setErr(key,msg,input){var e=$('[data-err="'+key+'"]');if(e)e.textContent=msg||'';
@@ -628,7 +734,7 @@ function init(){
   $('#phone').value='+880'+v;sync();$('#phone').focus();});
  /* objective templates */
  var ot=$('#objectiveTemplates');OBJECTIVES.forEach(function(t,i){var b=el('button','chip','Template '+(i+1));b.type='button';b.title=t;
-  b.addEventListener('click',function(){$('#objective').value=t;sync();});ot.appendChild(b);});
+  b.addEventListener('click',function(){$('#objective').value=isBn()?OBJECTIVES_BN[i]:t;sync();});ot.appendChild(b);});
  /* repeaters */
  (state.experience.length?state.experience:[{}]).forEach(function(x){$('#expList').appendChild(expCard(x));});
  (state.education.length?state.education:[{}]).forEach(function(x){$('#eduList').appendChild(eduCard(x));});
@@ -665,14 +771,18 @@ function init(){
   for(var i=0;i<items.length;i++){if(/^image\//.test(items[i].type)){handlePhotoFile(items[i].getAsFile());break;}}});
  $('#removePhoto').addEventListener('click',function(){state.photo.dataUrl='';sync(false);toast('Photo removed.');});
  $('#sameAsPresent').addEventListener('change',function(e){$('#permBlock').style.display=e.target.checked?'none':'';});
+ $('#cvLangEn').addEventListener('click',function(){collect();state.cvLang='en';applyLangUI();render();save();});
+ $('#cvLangBn').addEventListener('click',function(){collect();state.cvLang='bn';applyLangUI();render();save();});
+ $('#bnNumerals').addEventListener('change',function(){collect();applyLangUI();render();save();});
  /* live sync */
  $('#cvForm').addEventListener('input',function(){sync();});
  $('#cvForm').addEventListener('change',function(){sync();});
+ $('#cvForm').addEventListener('click',function(){setTimeout(applyLangUI,0);});
  $('#printBtn').addEventListener('click',function(){if(validate()){render();window.print();}});
  $('#clearBtn').addEventListener('click',function(){
   if(!confirm('Clear your CV data and photo from this device? Theme and language choices will be kept.'))return;
   try{localStorage.removeItem(KEY);}catch(e){}
-  state=defaults();
+  var keepLang=state.cvLang,keepNum=state.bnNumerals;state=defaults();state.cvLang=keepLang;state.bnNumerals=keepNum;
   /* reset form in place */
   $('#cvForm').reset();
   $('#expList').textContent='';$('#expList').appendChild(expCard({}));
@@ -684,10 +794,10 @@ function init(){
   $$('input[name="template"]').forEach(function(r){r.checked=r.value==='classic';});
   $('#accent').value=state.accent;$('#photoZoom').value=100;$('#photoX').value=50;$('#photoY').value=50;
   $$('#sectionToggles input').forEach(function(c){c.checked=true;});
-  renderSkillChips();renderHobbyChips();renderLanguages();
+  renderSkillChips();renderHobbyChips();renderLanguages();applyLangUI();
   $$('.err').forEach(function(e){e.textContent='';});
   render();setStatus('CV data and photo cleared from this device.');});
- render();
+ applyLangUI();render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 </script>
