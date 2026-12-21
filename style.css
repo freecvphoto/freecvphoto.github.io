@@ -77,3 +77,36 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap}
 .notice.warn{border-left-color:var(--warn)}
 @media(max-width:560px){.header-inner{gap:8px}nav.main-nav{order:3;flex-basis:100%}.hero{padding-top:26px}.btn{flex:1 1 auto}}
 @media print{header,footer,.no-print,.toast,.feedback-banner{display:none!important}body{background:#fff;color:#000}.card,.preview{box-shadow:none;border:none}}
+
+/* কীভাবে ব্যবহার করবেন — হালকা অ্যানিমেটেড গাইড */
+.howto-details{margin:16px 0;padding:14px 16px}
+.howto-details summary{font-size:1.02rem;color:var(--accent2)}
+[data-theme=dark] .howto-details summary{color:var(--accent)}
+.howto-home{padding:8px 0 4px}.howto-home h2{margin-bottom:6px}
+.howto-choices{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.howto-choices .chip[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.howto-player{max-width:520px;margin:14px auto;text-align:center}
+.howto-stage{position:relative;border:1px solid var(--border);border-radius:20px;background:linear-gradient(160deg,var(--card),var(--bg));padding:18px 12px;overflow:hidden}
+.howto-phone{position:relative;max-width:330px;margin:0 auto;background:var(--card);border:2px solid var(--border);border-radius:24px;padding:12px 14px 16px;box-shadow:var(--shadow);text-align:left}
+.howto-bar{display:flex;gap:5px;margin-bottom:10px}.howto-dot{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.howto-head{font-weight:800;text-align:center;margin-bottom:8px}
+.howto-face{font-size:2.4rem;text-align:center;line-height:1.15}
+.howto-rows{display:grid;gap:8px;margin-top:10px;min-height:132px;align-content:start}
+.howto-row{border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--bg);font-weight:650;transition:.25s}
+.howto-row.active{border-color:var(--accent);background:var(--accent);color:#fff;transform:scale(1.025);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+[data-theme=dark] .howto-row.active{color:#06251a}
+.howto-tap{position:absolute;right:18px;bottom:18px;font-size:1.8rem;opacity:0;pointer-events:none}
+.howto-tap.pulse{animation:howtoTap .8s ease}
+@keyframes howtoTap{0%{opacity:0;transform:translateY(8px) scale(1.25)}35%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px) scale(.92)}}
+.howto-poster{position:absolute;inset:0;width:100%;border:0;background:rgba(8,30,22,.38);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;font-weight:800;font-size:1.15rem;cursor:pointer}
+.howto-poster small{font-weight:650}
+.howto-play{width:64px;height:64px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:1.6rem;box-shadow:var(--shadow)}
+.howto-caption{font-size:1.05rem;font-weight:700;min-height:1.6em;margin:12px 0 8px}
+.howto-progress{display:flex;gap:5px;margin:8px 0 12px}.howto-progress span{height:6px;flex:1;border-radius:999px;background:var(--border)}
+.howto-progress span.done{background:var(--accent)}
+.howto-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+.howto-btn{min-height:42px;padding:8px 13px}.howto-count{color:var(--muted);font-weight:700}
+.gov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;padding:18px 0}
+.gov-card{display:flex;flex-direction:column;gap:8px}.gov-card h2{font-size:1.12rem;margin:0}.gov-card p{flex:1;margin:0}
+.gov-card .btn{align-self:flex-start}
+@media(prefers-reduced-motion:reduce){.howto-tap.pulse{animation:none}.howto-row{transition:none}}

@@ -30,7 +30,7 @@
 <header class="site-header"><div class="wrap header-inner">
 <a class="logo" href="index.html">Free<span>CV</span>Photo</a>
 <nav class="main-nav" aria-label="Tools">
-<a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="bg.html">Background Remover</a><a href="passport.html">Passport Photo</a><a href="resize.html">Photo Resize</a><a href="signature.html">Signature</a><a href="checklist.html">Job Checklist</a>
+<a href="index.html">Home</a><a href="cv.html">CV Maker</a><a href="bg.html">Background Remover</a><a href="passport.html">Passport Photo</a><a href="resize.html">Photo Resize</a><a href="signature.html">Signature</a><a href="checklist.html">Job Checklist</a><a href="gov-jobs.html">সরকারি চাকরি</a>
 </nav>
 <div class="header-tools">
 <button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button>
@@ -116,8 +116,25 @@
 <a class="card tool-card" href="gpa.html" data-search="gpa cgpa calculator জিপিএ সিজিপিএ">
 <div class="tool-icon" aria-hidden="true">🎓</div><h2>GPA / CGPA Calculator</h2>
 <p>Bangladesh SSC/HSC GPA and university CGPA. <span class="bn">এসএসসি/এইচএসসি জিপিএ ও বিশ্ববিদ্যালয়ের সিজিপিএ হিসাব করুন।</span></p></a>
+<a class="card tool-card" href="gov-jobs.html" data-search="government job govt job circular সরকারি চাকরি নিয়োগ বিজ্ঞপ্তি আবেদন">
+<div class="tool-icon" aria-hidden="true">🏛️</div><h2>সরকারি চাকরি <span class="bn">/ অফিসিয়াল লিংক</span></h2>
+<p>টেলিটক, বিপিএসসি, ব্যাংক, পুলিশ, সেনাবাহিনীসহ অফিসিয়াল আবেদনের লিংক এক জায়গায়।</p></a>
+
 </section>
 <p class="status hidden" id="no-results">No tool matches your search. / আপনার খোঁজের সাথে কোনো টুল মিলল না।</p>
+
+<section class="howto-home" id="howto-home" aria-labelledby="howto-h">
+<h2 id="howto-h">▶ কীভাবে ব্যবহার করবেন</h2>
+<p>টুল বেছে ভিডিওর মতো ধাপে ধাপে দেখুন। চালু করতে ট্যাপ করুন—আগে থেকে কিছু নামবে না।</p>
+<div class="howto-choices" role="group" aria-label="গাইড বাছুন">
+<button type="button" class="chip" data-howto="cv" aria-pressed="false">📄 বাংলা সিভি</button>
+<button type="button" class="chip" data-howto="passport" aria-pressed="false">🪪 পাসপোর্ট ছবি</button>
+<button type="button" class="chip" data-howto="bg" aria-pressed="false">🖼️ ব্যাকগ্রাউন্ড সরানো</button>
+<button type="button" class="chip" data-howto="resize" aria-pressed="false">📐 ছবির কেবি কমানো</button>
+<button type="button" class="chip" data-howto="dress" aria-pressed="false">👔 কোট-টাই ছবি</button>
+</div>
+<div class="howto-holder"></div>
+</section>
 
 <section aria-labelledby="faq-h">
 <h2 id="faq-h">Frequently asked questions / সাধারণ প্রশ্ন</h2>
@@ -166,5 +183,6 @@
   });
 })();
 </script>
+<script src="howto.js" defer></script>
 </body>
 </html>

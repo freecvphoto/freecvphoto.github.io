@@ -95,3 +95,7 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 ## Formal Dress automatic fit + variety (2026-12-22)
 - On-device landmark detection (MediaPipe Pose) automatically fits coat/tie to neck, shoulders, width and tilt; photo shows immediately, fitting happens quietly, manual sliders/drag remain, re-fit button included. No photo is uploaded.
 - Coat choices: navy, black, charcoal, grey, brown, light coat. Tie choices separately: maroon, blue, black, green, striped, dotted, no tie. Photographic fabric shading/texture preserved in every variant.
+
+## কীভাবে ব্যবহার করবেন + সরকারি চাকরি (22 December 2026)
+- Homepage-এ “কীভাবে ব্যবহার করবেন” অংশ এবং CV, Passport, Background, Photo KB ও Formal Dress পেজে ভাঁজ করা “ভিডিও দেখুন” গাইড। ভারী ভিডিও ফাইলের বদলে হালকা অ্যানিমেটেড ধাপ-গাইড (`howto.js`, প্রায় ৯.৭ KB): ট্যাপ করলেই চলে, বাংলা ক্যাপশন, আগের/পরের ধাপ ও অগ্রগতি দেখায়; আগে থেকে কিছু নামে না।
+- নতুন `gov-jobs.html`: টেলিটক, বিপিএসসি, বাংলাদেশ ব্যাংক, প্রাথমিক শিক্ষা, শিক্ষক নিবন্ধন, স্বাস্থ্য, পুলিশ, সেনাবাহিনী, নৌবাহিনী, রেলওয়ে ও মন্ত্রণালয়/অধিদপ্তরের অফিসিয়াল লিংক। প্রতিটি লিংক প্রকাশের আগে যাচাই করা; আবেদনের আগে বিজ্ঞপ্তি যাচাই ও টাকা চাইলে সতর্ক থাকার নোটসহ। Homepage ও Job Checklist থেকে লিংক দেওয়া হয়েছে।
