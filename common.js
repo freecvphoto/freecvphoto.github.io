@@ -325,7 +325,7 @@
     var elx = document.createElement('span');
     elx.id = 'fcp-clock';
     elx.setAttribute('role', 'timer');
-    elx.style.cssText = 'display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#d7dde8);border-radius:999px;padding:5px 12px;font-size:.88rem;font-weight:650;white-space:nowrap;background:var(--card,#fff);color:var(--text,#172033)';
+    elx.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:3px 6px;font-size:.8rem;font-weight:600;white-space:nowrap;color:var(--muted,#526078)';
     host.appendChild(elx);
     var BN_D = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
     var BN_M = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
