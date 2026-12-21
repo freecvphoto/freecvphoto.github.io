@@ -87,3 +87,7 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 - Silent anonymous page-view counting (Abacus), once per page per session; nothing shown publicly.
 - Private unlinked stats.html (noindex, owner PIN) shows total + per-tool counts.
 - Privacy page discloses the counter.
+
+## Formal Dress realistic suit (2026-12-22)
+- Cartoon coat/tie shapes replaced with photographic suit templates (navy/maroon tie, black/blue tie, grey/black tie) with real lapels, collar, tie knot, fabric texture and shadows.
+- Body fitting: drag to position, size, shoulder width, neck width (collar warp), tilt and light-match controls; contact/chin shadows; passport-size download.
