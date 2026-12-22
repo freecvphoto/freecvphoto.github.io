@@ -26,6 +26,10 @@
 .mcq-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 #timer{font-weight:800;font-size:1.15rem}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header class="site-header"><div class="wrap header-inner">
@@ -343,5 +347,6 @@ $('start-prev').addEventListener('click',function(){
 });
 })();
 </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>

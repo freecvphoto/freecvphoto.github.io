@@ -16,6 +16,10 @@
 .pin-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
 .pin-row input{font-size:1.2rem;letter-spacing:.3em;padding:10px 14px;border:1px solid var(--border);border-radius:10px;width:190px;background:var(--card);color:var(--text)}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header class="site-header"><div class="wrap header-inner">
@@ -160,5 +164,6 @@
   pinInput.focus();
 })();
 </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>

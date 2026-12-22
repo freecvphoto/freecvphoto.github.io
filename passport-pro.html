@@ -18,6 +18,10 @@
 .step{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .step span{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-weight:700;background:var(--card,#fff)}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header class="site-header"><div class="wrap header-inner">
@@ -385,5 +389,6 @@ $('dlPdf').addEventListener('click',function(){
 loadBaseSuit();
 draw();
 </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>

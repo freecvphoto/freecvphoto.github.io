@@ -82,6 +82,10 @@ footer .wrap{padding-top:18px;padding-bottom:26px}
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"Signature Resize — Free CV Photo","url":"https://freecvphoto.github.io/signature.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Trim, whiten and resize a signature to a pixel and KB target in the browser. Signatures are never uploaded."}
 </script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <a class="skip" href="#main">Skip to tool / টুলে যান</a>
@@ -659,5 +663,6 @@ els.download.addEventListener("click", function(){
 syncKbChips();
 })();
 </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>
