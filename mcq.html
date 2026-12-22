@@ -220,11 +220,14 @@ function renderQ(){
   $('next').classList.add('hidden');
   $('finish').classList.toggle('hidden',!(state.mode==='model'||state.mode.indexOf('level')===0));
   var box=$('options');box.innerHTML='';
-  q[2].forEach(function(opt,oi){
+  var order=[0,1,2,3];
+  for(var oi2=3;oi2>0;oi2--){var j=Math.floor(Math.random()*(oi2+1));var t=order[oi2];order[oi2]=order[j];order[j]=t;}
+  state.order=order;
+  order.forEach(function(origIdx,pos){
     var b=document.createElement('button');
     b.type='button';b.className='mcq-opt';b.setAttribute('aria-pressed','false');
-    b.textContent=['ক','খ','গ','ঘ'][oi]+'. '+opt;
-    b.addEventListener('click',function(){answer(oi,b);});
+    b.textContent=['ক','খ','গ','ঘ'][pos]+'. '+q[2][origIdx];
+    b.addEventListener('click',function(){answer(origIdx,b);});
     box.appendChild(b);
   });
 }
@@ -243,8 +246,8 @@ function answer(oi,btn){
   }
   state.locked=true;
   Array.prototype.forEach.call($('options').children,function(b,bi){
-    if(bi===q[3])b.classList.add('correct');
-    else if(bi===oi)b.classList.add('wrong');
+    if(state.order[bi]===q[3])b.classList.add('correct');
+    else if(state.order[bi]===oi)b.classList.add('wrong');
     b.disabled=true;
   });
   var ex=$('explain');
