@@ -155,3 +155,9 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap}
 .home-share{margin:14px 0}
 @media(max-width:560px){.home-grid{grid-template-columns:1fr 1fr}.home-grid .card{padding:12px}.home-grid .card p{font-size:.85rem}}
 @media(max-width:560px){.home-main .home-grid,.home-gov .home-grid{grid-template-columns:1fr 1fr}.home-main .tool-card:first-child{grid-column:1/-1}}
+
+/* All tools clean — kom lekha */
+.hero{padding:16px 0 8px}.lead{color:var(--muted);margin:.3em 0 10px}
+.card{padding:16px}.layout{padding:14px 0 28px;gap:14px}
+.hint{font-size:.87rem}
+h1{margin:.3em 0}
