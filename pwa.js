@@ -9,6 +9,7 @@ function ua(){return navigator.userAgent||'';}
 function isIOS(){return /iphone|ipad|ipod/i.test(ua())||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
 function isInApp(){return /FBAN|FBAV|Instagram|Messenger|Line\/|Twitter/i.test(ua());}
 function doInstall(done){
+  if(!deferred&&window.__fcpInstallPrompt)deferred=window.__fcpInstallPrompt;
   if(isStandalone()){showHelp('অ্যাপটি ইতিমধ্যে ইনস্টল করা আছে ✅ হোম স্ক্রিন থেকে খুলুন।');return;}
   if(deferred){
     deferred.prompt();
