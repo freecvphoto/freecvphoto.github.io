@@ -1,6 +1,6 @@
-const CACHE='fcp-v3';
-const CORE=['./','index.html','mcq.html','cv.html','passport.html','bg.html','gov-jobs.html','results.html','style.css','common.js','pwa.js','manifest.webmanifest','icon.svg','favicon.svg'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
+const CACHE='fcp-v4';
+const CORE=['./','index.html','mcq.html','cv.html','passport.html','bg.html','gov-jobs.html','results.html','style.css','common.js','pwa.js','manifest.webmanifest','icon.svg','icon-maskable.svg','icon-192.png','icon-512.png','favicon.svg'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(CORE.map(u=>c.add(u)))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
   const url=new URL(e.request.url);

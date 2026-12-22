@@ -118,3 +118,9 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 - নিচের বিস্তারিত section/card আগের মতোই আছে; search quick tile-ও খোঁজে।
 - অ্যাপ ইনস্টল tile আসল PWA install flow চালায়; homepage-এ ভাসমান install বোতাম আর আসে না (অন্য পেজে থাকে)।
 - MCQ page-এর শুরুতে ছোট্ট icon-নির্দেশনা (কীভাবে খেলবেন); exact প্রশ্নসংখ্যা UI-তে দেখানো হয় না, শুধু "হাজার হাজার প্রশ্ন"। 🔒 Level-এ ট্যাপ করে placement test (১০ প্রশ্ন/১০ মিনিট, ৭০%) দিয়ে সরাসরি যেকোনো ধাপ খোলা যায়; না পারলে উপযুক্ত ধাপ সাজেস্ট হয়। Sequential unlock আগের মতোই।
+
+## অ্যাপ ইনস্টল fix (22 December 2026, রাত)
+- Manifest-এ icon-এর explicit 192x192/512x512 size, `id` ও PNG icon (192/512/maskable) যোগ; PNG গুলো GitHub Actions workflow (`.github/workflows/generate-icons.yml` + `scripts/make-icons.py`) repo-তেই তৈরি করে commit করে, কারণ publish connector binary পাঠাতে পারে না।
+- Homepage head-এ `beforeinstallprompt` আগেভাগে capture করা হয়, যাতে এক ট্যাপে সরাসরি install prompt আসে।
+- Install না হলে alert-এর বদলে সহজ বাংলায় ধাপে ধাপে নির্দেশনা modal: Chrome ⋮ মেনু, iPhone Safari Share, Facebook/Messenger in-app browser হলে Chrome-এ খোলার নির্দেশ।
+- Service worker cache v4, resilient precache (একটা file fail হলে পুরো install আটকায় না)।

@@ -1,15 +1,1 @@
-{
-  "name": "Free CV Photo — ফ্রি সিভি ফটো",
-  "short_name": "Free CV Photo",
-  "description": "বাংলা CV, পাসপোর্ট ছবি, সরকারি চাকরি ও MCQ প্রস্তুতি — সম্পূর্ণ ফ্রি।",
-  "lang": "bn",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0b6e4f",
-  "icons": [
-    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
-    {"src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
-  ]
-}
+{"background_color":"#ffffff","description":"বাংলা CV, পাসপোর্ট ছবি, সরকারি চাকরি ও MCQ প্রস্তুতি — সম্পূর্ণ ফ্রি।","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"icon-maskable-512.png","type":"image/png"},{"purpose":"any","sizes":"192x192 512x512","src":"icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"512x512","src":"icon-maskable.svg","type":"image/svg+xml"}],"id":"./index.html","lang":"bn","name":"Free CV Photo — ফ্রি সিভি ফটো","prefer_related_applications":false,"scope":"./","short_name":"Free CV Photo","start_url":"./index.html","theme_color":"#0b6e4f"}
