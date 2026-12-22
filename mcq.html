@@ -47,9 +47,23 @@
 </section>
 
 <section class="card" id="menu">
+<h2>📖 কীভাবে খেলবেন?</h2>
+<p style="line-height:2;margin:6px 0">
+🧰 পদ / Level বেছে নিন<br>
+❓ প্রশ্ন আসবে একটার পর একটা<br>
+✅ ঠিক উত্তরে <strong style="color:#15803d">সবুজ আলো</strong>, ভুলে ব্যাখ্যা<br>
+⏱️ Timer-এর মধ্যে শেষ করুন · ৭০% পেলে পরের Level খুলবে<br>
+🔒 বড় Level চাইলে ট্যাপ করে ছোট্ট test দিন<br>
+📚 <strong>হাজার হাজার প্রশ্ন আছে</strong> — সব পদের
+</p>
 <h2>🏆 Multi-Level MCQ Exam</h2>
 <p class="hint">Level ১ থেকে শুরু করুন। ৭০% বা বেশি পেলে পরের level খুলবে। অগ্রগতি আপনার ফোনেই সেভ থাকে।</p>
 <div class="level-grid" id="levels"></div>
+<div class="notice hidden" id="placement-box" role="note">
+<strong id="placement-title"></strong>
+<p style="margin:6px 0">🎯 ১০ প্রশ্ন · ১০ মিনিট · ৭০% পেলেই এই Level খুলবে</p>
+<button type="button" class="btn btn-primary" id="start-placement">🎯 Placement Test শুরু করুন</button>
+</div>
 <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
 <label>প্রশ্ন <select id="exam-size"><option value="10">১০টি</option><option value="20" selected>২০টি</option><option value="50">৫০টি</option></select></label>
 <label>ধরন <select id="exam-mode"><option value="instant">সঙ্গে সঙ্গে উত্তর (green light)</option><option value="exam">পরীক্ষা (শেষে ফলাফল)</option></select></label>
@@ -72,7 +86,7 @@
 <button type="button" class="btn" id="start-cat">শুরু করুন</button>
 </p>
 <p class="hint" id="best"></p>
-<p class="hint">প্রশ্ন ব্যাংকে <span id="bank-count"></span>টি প্রশ্ন আছে। মডেল টেস্টে শেষে স্কোর ও সব উত্তর-ব্যাখ্যা দেখতে পাবেন।</p>
+<p class="hint">প্রশ্ন ব্যাংকে হাজার হাজার প্রশ্ন আছে। মডেল টেস্টে শেষে স্কোর ও সব উত্তর-ব্যাখ্যা দেখতে পাবেন।</p>
 </section>
 
 <section class="card hidden" id="quiz" aria-live="polite">
@@ -121,7 +135,6 @@ function loadBank(cb){
     sc.onload=sc.onerror=function(){
       if(++done===PARTS.length){
         BANK=[].concat(window.FCP_MCQ||[],window.FCP_MCQ_PART1||[],window.FCP_MCQ_PART2||[],window.FCP_MCQ_PART3||[],window.FCP_MCQ_PART4||[],window.FCP_MCQ_PREV1||[],window.FCP_MCQ_PREV2||[]);
-        $('bank-count').textContent=bn(BANK.length);
         cb();
       }
     };
@@ -130,7 +143,6 @@ function loadBank(cb){
 }
 var BN=['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
 function bn(n){return String(n).replace(/[0-9]/g,function(d){return BN[Number(d)];});}
-$('bank-count').textContent='৩,০০০+';
 var cats=['বাংলা','English','গণিত','মানসিক দক্ষতা','বাংলাদেশ বিষয়াবলি','আন্তর্জাতিক বিষয়াবলি','বিজ্ঞান','ICT','সাধারণ জ্ঞান','বিজ্ঞান ও ICT'];
 cats.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;$('cat').appendChild(o);});
 var TRACKS={
@@ -166,17 +178,28 @@ var LEVELS=[
  {name:'Level ৩ · কঠিন',cats:['English','গণিত','মানসিক দক্ষতা','আন্তর্জাতিক বিষয়াবলি','বাংলাদেশ বিষয়াবলি','ICT']},
  {name:'Level ৪ · BCS/বিশেষজ্ঞ',cats:['মানসিক দক্ষতা','আন্তর্জাতিক বিষয়াবলি','English','গণিত','বিগত বছরের ধরনের প্রশ্ন']}
 ];
-var curLevel=0;
+var curLevel=0,placementTarget=null;
 function levelState(){try{return JSON.parse(localStorage.getItem('fcp-mcq-levels')||'{"unlocked":1,"stars":{},"best":0,"streak":0,"last":""}');}catch(e){return{unlocked:1,stars:{},best:0,streak:0,last:''};}}
 function saveLevelState(st){try{localStorage.setItem('fcp-mcq-levels',JSON.stringify(st));}catch(e){}}
 function renderLevels(){
   var st=levelState();var box=$('levels');box.innerHTML='';
   LEVELS.forEach(function(lv,i){
     var b=document.createElement('button');b.type='button';b.className='level-card';
-    b.disabled=i>=st.unlocked;b.setAttribute('aria-pressed',i===curLevel?'true':'false');
+    var locked=i>=st.unlocked;
+    if(locked)b.style.opacity='.75';
+    b.setAttribute('aria-pressed',i===curLevel?'true':'false');
     var stars=st.stars[i]||0;
-    b.innerHTML='<b>'+(i<st.unlocked?'':'🔒 ')+lv.name+'</b><span class="stars">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</span>';
-    b.addEventListener('click',function(){curLevel=i;renderLevels();});
+    b.innerHTML='<b>'+(locked?'🔒 ':'')+lv.name+'</b><span class="stars">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</span>'+(locked?'<span class="hint" style="display:block">ট্যাপ করে placement test দিন</span>':'');
+    b.addEventListener('click',function(){
+      if(locked){
+        placementTarget=i;
+        $('placement-title').textContent='সরাসরি '+LEVELS[i].name+' থেকে শুরু করতে চান?';
+        $('placement-box').classList.remove('hidden');
+        $('placement-box').scrollIntoView({behavior:'smooth',block:'center'});
+      }else{
+        curLevel=i;placementTarget=null;$('placement-box').classList.add('hidden');renderLevels();
+      }
+    });
     box.appendChild(b);
   });
   $('records').textContent='🏅 সেরা স্কোর: '+bn(st.best)+'% · 🔥 ধারাবাহিক দিন: '+bn(st.streak)+' · খোলা level: '+bn(st.unlocked)+'/৪';
@@ -199,9 +222,9 @@ function todaySeed(){
 function start(questions,mode,seconds){
   state={qs:questions,mode:mode,i:0,score:0,answered:[],left:seconds||0,locked:false};
   $('menu').classList.add('hidden');$('result').classList.add('hidden');$('quiz').classList.remove('hidden');
-  $('timer').classList.toggle('hidden',!(mode==='model'||mode.indexOf('level')===0));
+  $('timer').classList.toggle('hidden',!(mode==='model'||mode==='placement'||mode.indexOf('level')===0));
   clearInterval(timerId);
-  if(mode==='model'||mode.indexOf('level')===0){
+  if(mode==='model'||mode==='placement'||mode.indexOf('level')===0){
     tickTimer();
     timerId=setInterval(function(){state.left--;tickTimer();if(state.left<=0){clearInterval(timerId);finish();}},1000);
   }
@@ -217,12 +240,12 @@ function renderQ(){
   state.locked=false;
   $('progress').textContent='প্রশ্ন '+bn(state.i+1)+' / '+bn(state.qs.length);
   $('bar').style.width=(state.i/state.qs.length*100)+'%';
-  $('score-live').textContent=(state.mode==='model'||state.mode==='level-exam')?'':'স্কোর: '+bn(state.score);
+  $('score-live').textContent=(state.mode==='model'||state.mode==='level-exam'||state.mode==='placement')?'':'স্কোর: '+bn(state.score);
   $('qcat').textContent='বিষয়: '+q[0];
   $('question').textContent=q[1];
   $('explain').classList.add('hidden');
   $('next').classList.add('hidden');
-  $('finish').classList.toggle('hidden',!(state.mode==='model'||state.mode.indexOf('level')===0));
+  $('finish').classList.toggle('hidden',!(state.mode==='model'||state.mode==='placement'||state.mode.indexOf('level')===0));
   var box=$('options');box.innerHTML='';
   var order=[0,1,2,3];
   for(var oi2=3;oi2>0;oi2--){var j=Math.floor(Math.random()*(oi2+1));var t=order[oi2];order[oi2]=order[j];order[j]=t;}
@@ -241,7 +264,7 @@ function answer(oi,btn){
   var correct=oi===q[3];
   if(correct)state.score++;
   state.answered[state.i]={pick:oi,correct:correct};
-  if(state.mode==='model'||state.mode==='level-exam'){
+  if(state.mode==='model'||state.mode==='level-exam'||state.mode==='placement'){
     Array.prototype.forEach.call($('options').children,function(b){b.setAttribute('aria-pressed','false');});
     btn.setAttribute('aria-pressed','true');
     $('next').classList.remove('hidden');
@@ -275,7 +298,7 @@ function finish(){
   $('quiz').classList.add('hidden');$('result').classList.remove('hidden');
   $('bar').style.width='100%';
   var total=state.qs.length;
-  $('result-title').textContent=state.mode==='model'?'⏱️ মডেল টেস্টের ফলাফল':'🎉 অনুশীলন শেষ';
+  $('result-title').textContent=state.mode==='placement'?'🎯 Placement Test-এর ফলাফল':state.mode==='model'?'⏱️ মডেল টেস্টের ফলাফল':'🎉 অনুশীলন শেষ';
   var msg='আপনার স্কোর: '+bn(state.score)+' / '+bn(total);
   if(state.mode==='model'){
     try{
@@ -284,6 +307,20 @@ function finish(){
     }catch(e){}
     var un=total-state.answered.filter(Boolean).length;
     if(un>0)msg+=' (উত্তর দেননি '+bn(un)+'টি)';
+  }
+  if(state.mode==='placement'){
+    var ppct=Math.round(state.score/total*100);var pst=levelState();var target=placementTarget;
+    if(target!==null&&ppct>=70){
+      pst.unlocked=Math.max(pst.unlocked,target+1);
+      curLevel=target;
+      msg+=' 🎉 অভিনন্দন! আপনি '+LEVELS[target].name+'-এর যোগ্য — এই ধাপ খুলে গেছে। এখন Level Exam শুরু করুন।';
+    }else if(target!==null){
+      var suitable=Math.max(0,Math.min(target-1,pst.unlocked-1));
+      curLevel=suitable;
+      msg+=' এখনই '+LEVELS[target].name+' নয় — আপনার জন্য '+LEVELS[suitable].name+' থেকে শুরু করা ভালো হবে। সেখানে ৭০% পেলেই পরের ধাপ খুলবে, চাইলে আবার placement test দিতে পারবেন।';
+    }
+    if(ppct>pst.best)pst.best=ppct;
+    saveLevelState(pst);placementTarget=null;$('placement-box').classList.add('hidden');renderLevels();
   }
   if(state.mode.indexOf('level')===0){
     var pct=Math.round(state.score/total*100);var st=levelState();
@@ -335,6 +372,15 @@ $('start-level').addEventListener('click',function(){
     var qs=pool().filter(function(q){return lv.cats.indexOf(q[0])>=0||q[5]===lv.cats[0];});
     if(qs.length<n)qs=BANK.filter(function(q){return lv.cats.indexOf(q[0])>=0;});
     start(shufflePick(qs,n),$('exam-mode').value==='exam'?'level-exam':'level-instant',n*60);
+  });
+});
+$('start-placement').addEventListener('click',function(){
+  if(placementTarget===null)return;
+  loadBank(function(){
+    var lv=LEVELS[placementTarget];
+    var qs=BANK.filter(function(q){return lv.cats.indexOf(q[0])>=0;});
+    if(qs.length<10)qs=BANK.slice();
+    start(shufflePick(qs,10),'placement',10*60);
   });
 });
 $('start-prev').addEventListener('click',function(){

@@ -112,3 +112,9 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 - Post/track filter, subject practice, previous-year-style practice, daily 10 and timed model test.
 - Multi-level exam: Level 1-4, unlock at 70%+, stars/best/streak saved on device, 10/20/50 question timed sets, instant green-light feedback or exam mode with review.
 - Question data sharded into lazy-loaded files so the page stays fast.
+
+## Homepage quick menu (22 December 2026, রাত)
+- Homepage-এর উপরে (search-এর নিচে) "সব টুল একসাথে" quick menu: ২১টি compact tile — বাংলা/English/International CV, পাসপোর্ট, এক ক্লিকে পাসপোর্ট, ব্যাকগ্রাউন্ড, কোট-টাই, ছবি KB, সিগনেচার, NID, কভার লেটার, আবেদনপত্র, PDF, বয়স, GPA, সরকারি চাকরি, রেজাল্ট, MCQ, চেকলিস্ট, কীভাবে ব্যবহার, অ্যাপ ইনস্টল। এক ট্যাপে সরাসরি টুলে যাওয়া যায়।
+- নিচের বিস্তারিত section/card আগের মতোই আছে; search quick tile-ও খোঁজে।
+- অ্যাপ ইনস্টল tile আসল PWA install flow চালায়; homepage-এ ভাসমান install বোতাম আর আসে না (অন্য পেজে থাকে)।
+- MCQ page-এর শুরুতে ছোট্ট icon-নির্দেশনা (কীভাবে খেলবেন); exact প্রশ্নসংখ্যা UI-তে দেখানো হয় না, শুধু "হাজার হাজার প্রশ্ন"। 🔒 Level-এ ট্যাপ করে placement test (১০ প্রশ্ন/১০ মিনিট, ৭০%) দিয়ে সরাসরি যেকোনো ধাপ খোলা যায়; না পারলে উপযুক্ত ধাপ সাজেস্ট হয়। Sequential unlock আগের মতোই।
