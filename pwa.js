@@ -1,6 +1,7 @@
 (function(){
 'use strict';
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update();}).catch(function(){});});}
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller){var reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(reloaded)return;reloaded=true;window.location.reload();});}
 var deferred=window.__fcpInstallPrompt||null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;window.__fcpInstallPrompt=e;showBtn();});
 window.addEventListener('appinstalled',function(){deferred=null;var b=document.getElementById('fcp-install');if(b)b.remove();closeHelp();});
@@ -32,7 +33,7 @@ function showHelp(msg){
   }else{
     steps='<p style="margin:0 0 8px"><b>এক ট্যাপে ইনস্টল না হলে এভাবে করুন:</b></p>'
       +'<p style="margin:0">১. Chrome-এর উপরের ডানদিকের <b>⋮</b> মেনুতে চাপ দিন<br>২. <b>“Install app / অ্যাপ ইনস্টল করুন”</b> অথবা <b>“Add to Home screen”</b> বেছে নিন<br>৩. <b>“Install”</b> চাপলেই হোম স্ক্রিনে অ্যাপ আসবে</p>'
-      +'<p style="margin:8px 0 0;color:#555;font-size:13px">টিপস: সাইটে ৩০ সেকেন্ড থাকার পর আবার “অ্যাপ ইনস্টল” বোতামে চাপ দিলে সরাসরি ইনস্টল আসতে পারে।</p>';
+      +'<p style="margin:8px 0 0;color:#555;font-size:13px">মেনুতে না থাকলে <b>Share…</b> চাপুন — সেখানে <b>Install / Add to Home screen</b> থাকতে পারে। তবু না এলে: ঠিকানার পাশের 🔒/ⓘ → <b>Site settings → Clear &amp; reset</b>, তারপর সাইট আবার খুলে ৩০ সেকেন্ড থেকে এই বোতামে চাপ দিন।</p>';
   }
   var m=document.createElement('div');
   m.id='fcp-install-help';
