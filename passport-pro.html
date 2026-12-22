@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>এক ক্লিকে পাসপোর্ট ছবি — ব্যাকগ্রাউন্ড, কোট-টাই ও প্রিন্ট শিট | Free CV Photo</title>
+<meta name="description" content="এক ছবি দিলেই ব্যাকগ্রাউন্ডের রঙ, কোট-টাই অটো ফিট, পাসপোর্ট সাইজ ক্রপ ও A4 প্রিন্ট শিট একসাথে। ছবি আপলোড হয় না।">
+<link rel="canonical" href="https://freecvphoto.github.io/passport-pro.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b6e4f">
+<link rel="stylesheet" href="style.css">
+<style>
+#cv{max-width:100%;height:auto;border-radius:8px;touch-action:none;cursor:grab;background:#eef2f7}
+.suit-row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.suit-row button{border:2px solid var(--border);background:var(--card,#fff);color:inherit;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
+.suit-row button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
+.step{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.step span{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-weight:700;background:var(--card,#fff)}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="টুল">
+<a href="index.html">হোম</a><a href="cv.html">সিভি তৈরি</a><a href="passport.html">পাসপোর্ট ছবি</a><a href="passport-pro.html" aria-current="page">এক ক্লিকে পাসপোর্ট</a><a href="dress.html">কোট-টাই</a>
+</nav>
+<div class="header-tools"><button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button></div>
+</div></header>
+
+<main class="wrap" style="padding-bottom:40px">
+<h1>🪪 এক ক্লিকে সম্পূর্ণ পাসপোর্ট ছবি</h1>
+<p>একটা ছবি দিন—ব্যাকগ্রাউন্ডের রঙ, কোট-টাই অটো ফিট, পাসপোর্ট মাপ আর প্রিন্ট শিট সব একসাথে তৈরি হবে। ছবি কোথাও আপলোড হয় না, সব আপনার ফোনেই হয়।</p>
+<div class="step" aria-label="ধাপ">
+<span>১. ছবি দিন</span><span>২. রঙ ও কোট-টাই বাছুন</span><span>৩. ডাউনলোড করুন</span>
+</div>
+
+<div class="grid"><div class="card">
+<div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="ছবি বেছে নিন, অথবা এখানে ছাড়ুন বা পেস্ট করুন">
+<p><strong>📷 ছবি এখানে ছাড়ুন, পেস্ট করুন, অথবা ক্লিক করে বেছে নিন</strong></p>
+<p>JPG, PNG বা WebP · সর্বোচ্চ 15 MB</p>
+</div>
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="sr-only" aria-label="ছবি বেছে নিন">
+<p class="status" id="status" aria-live="polite"></p>
+<p><button class="btn btn-primary" id="oneclick" type="button" disabled>✨ এক ক্লিকে তৈরি করুন</button>
+<button class="btn hidden" id="retry" type="button">আবার চেষ্টা করুন</button></p>
+
+<label>ব্যাকগ্রাউন্ডের রঙ</label>
+<div class="suit-row" id="bgs">
+<button type="button" data-bg="#ffffff" aria-pressed="true"><span class="dot" style="background:#fff"></span>সাদা</button>
+<button type="button" data-bg="#2f6fd0" aria-pressed="false"><span class="dot" style="background:#2f6fd0"></span>নীল</button>
+<button type="button" data-bg="#dbeafe" aria-pressed="false"><span class="dot" style="background:#dbeafe"></span>হালকা নীল</button>
+<button type="button" data-bg="#f3f4f6" aria-pressed="false"><span class="dot" style="background:#f3f4f6"></span>হালকা ধূসর</button>
+</div>
+
+<label>কোট</label>
+<div class="suit-row" id="coats">
+<button type="button" data-coat="navy" aria-pressed="true"><span class="dot" style="background:#1d2f52"></span>Navy</button>
+<button type="button" data-coat="black" aria-pressed="false"><span class="dot" style="background:#151515"></span>Black</button>
+<button type="button" data-coat="charcoal" aria-pressed="false"><span class="dot" style="background:#2f3540"></span>Charcoal</button>
+<button type="button" data-coat="grey" aria-pressed="false"><span class="dot" style="background:#6b7280"></span>Grey</button>
+<button type="button" data-coat="brown" aria-pressed="false"><span class="dot" style="background:#5b3a24"></span>Brown</button>
+<button type="button" data-coat="shirt" aria-pressed="false"><span class="dot" style="background:#dbeafe"></span>হালকা কোট</button>
+<button type="button" data-coat="none" aria-pressed="false">কোট ছাড়া</button>
+</div>
+<label>টাই</label>
+<div class="suit-row" id="ties">
+<button type="button" data-tie="maroon" aria-pressed="true"><span class="dot" style="background:#7f1d2d"></span>Maroon</button>
+<button type="button" data-tie="blue" aria-pressed="false"><span class="dot" style="background:#1d4ed8"></span>Blue</button>
+<button type="button" data-tie="black" aria-pressed="false"><span class="dot" style="background:#111"></span>Black</button>
+<button type="button" data-tie="green" aria-pressed="false"><span class="dot" style="background:#166534"></span>Green</button>
+<button type="button" data-tie="striped" aria-pressed="false"><span class="dot" style="background:repeating-linear-gradient(45deg,#7f1d2d 0 3px,#e5e7eb 3px 5px)"></span>ডোরাকাটা</button>
+<button type="button" data-tie="dotted" aria-pressed="false"><span class="dot" style="background:#1e3a5f"></span>ফোঁটা</button>
+<button type="button" data-tie="none" aria-pressed="false">টাই ছাড়া</button>
+</div>
+
+<details>
+<summary><strong>সূক্ষ্ম ঠিক করুন (স্লাইডার)</strong></summary>
+<label>ছবির Zoom <span id="zoomVal">100%</span></label><input type="range" id="zoom" min="100" max="260" value="100">
+<label>ছবি ডান-বাম <span id="pxVal">0</span></label><input type="range" id="px" min="-100" max="100" value="0">
+<label>ছবি উপর-নিচ <span id="pyVal">0</span></label><input type="range" id="py" min="-100" max="100" value="0">
+<label>কোটের মাপ <span id="sizeVal">100%</span></label><input type="range" id="size" min="40" max="175" value="100">
+<label>কোট উপর-নিচ <span id="yVal">62%</span></label><input type="range" id="y" min="20" max="90" value="62">
+<label>কোট ডান-বাম <span id="xVal">50%</span></label><input type="range" id="x" min="10" max="90" value="50">
+<label>কাঁধের প্রস্থ <span id="shVal">100%</span></label><input type="range" id="shoulder" min="80" max="125" value="100">
+<label>গলার প্রস্থ <span id="neckVal">100%</span></label><input type="range" id="neck" min="75" max="130" value="100">
+<label>হেলানো <span id="rotVal">0°</span></label><input type="range" id="rot" min="-12" max="12" step="0.5" value="0">
+<label>আলো মেলানো <span id="lightVal">100%</span></label><input type="range" id="light" min="70" max="130" value="100">
+</details>
+
+<div class="field"><label for="preset">ছবির সাইজ</label>
+<select id="preset">
+<option value="35x45" selected>35 × 45 mm (সাধারণ পাসপোর্ট সাইজ)</option>
+<option value="40x50">40 × 50 mm</option>
+<option value="50.8x50.8">2 × 2 inch</option>
+</select></div>
+<div class="field"><label for="copies">প্রিন্ট শিটে কপি (A4)</label>
+<select id="copies"><option value="4">৪ কপি</option><option value="6">৬ কপি</option><option value="8" selected>৮ কপি</option><option value="12">১২ কপি</option></select></div>
+
+<p style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn btn-primary" id="dl" type="button" disabled>⬇ একক ছবি (300 DPI)</button>
+<button class="btn" id="dlSheet" type="button" disabled>⬇ প্রিন্ট শিট JPEG</button>
+<button class="btn" id="dlPdf" type="button" disabled>⬇ প্রিন্ট শিট PDF</button>
+</p>
+<p class="hint">সামনের স্পষ্ট ছবি ও সোজা কাঁধে সবচেয়ে ভালো ফল আসবে। ছবি টেনে জায়গা ঠিক করা যায়। চাকরির বিজ্ঞপ্তিতে নির্দিষ্ট মাপ/KB থাকলে তা মিলিয়ে নিন।</p>
+</div>
+<div class="preview"><canvas id="cv" width="413" height="531" aria-label="পাসপোর্ট ছবির প্রিভিউ"></canvas>
+<h2 style="font-size:1rem">প্রিন্ট শিট প্রিভিউ</h2>
+<canvas id="sheet" width="620" height="877" style="max-width:100%;height:auto;background:#fff" aria-label="A4 প্রিন্ট শিট প্রিভিউ"></canvas></div>
+</div>
+</main>
+<footer><div class="wrap"><nav><a href="index.html">হোম</a><a href="passport.html">পাসপোর্ট ছবি</a><a href="dress.html">কোট-টাই</a><a href="privacy.html">গোপনীয়তা</a></nav>
+<p>Free CV Photo — ছবি আপনার ফোনেই থাকে।</p></div></footer>
+
+<script src="common.js"></script>
+<script src="feedback.js"></script>
+<script src="seg.js?v=3"></script>
+<script src="dress-suits.js"></script>
+<script>
+"use strict";
+var $=function(i){return document.getElementById(i);};
+var MM=300/25.4;
+var orig=null,person=null,imgForPose=null,suitImg=null,baseSuit=null;
+var coatName='navy',tieName='maroon',bgColor='#ffffff';
+var suitCache={},seq=0,landmarkerPromise=null;
+var COATS={navy:{h:222,s:0.52},black:{h:222,s:0.06,l:0.55},charcoal:{h:220,s:0.10,l:0.85},grey:{h:220,s:0.08,l:1.55},brown:{h:24,s:0.48,l:1.05},shirt:{h:212,s:0.35,shirt:true},none:{none:true}};
+var TIES={maroon:{h:348,s:0.62},blue:{h:222,s:0.72},black:{h:220,s:0.05,l:0.5},green:{h:145,s:0.55},striped:{h:348,s:0.62,pattern:'striped'},dotted:{h:214,s:0.62,pattern:'dotted'},none:{none:true}};
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function rgbToHsl(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,h=0,s=0;if(d){s=l>0.5?d/(2-mx-mn):d/(mx+mn);if(mx===r)h=((g-b)/d+(g<b?6:0));else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}return[h,s,l];}
+function hslToRgb(h,s,l){h=((h%360)+360)%360/360;var q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q;function f(t){if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;}if(!s)return[l*255,l*255,l*255];return[f(h+1/3)*255,f(h)*255,f(h-1/3)*255];}
+function makeVariant(){
+  if(!baseSuit||coatName==='none'){suitImg=null;draw();return;}
+  var key=coatName+'-'+tieName;
+  if(key==='navy-maroon'){suitImg=baseSuit;draw();return;}
+  if(suitCache[key]){suitImg=suitCache[key];draw();return;}
+  var w=baseSuit.width,h=baseSuit.height;
+  var c=document.createElement('canvas');c.width=w;c.height=h;
+  var ctx=c.getContext('2d');ctx.drawImage(baseSuit,0,0);
+  var data=ctx.getImageData(0,0,w,h),px=data.data,coat=COATS[coatName],tie=TIES[tieName];
+  for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+    var i=(y*w+x)*4;if(px[i+3]<12)continue;
+    var r=px[i],g=px[i+1],b=px[i+2],hsl=rgbToHsl(r,g,b),out=null;
+    var isShirt=hsl[2]>0.60;
+    var isTie=x>w*0.40&&x<w*0.60&&y>h*0.03&&r>g+18&&r>b+18;
+    if(isTie){
+      if(tie.none)out=hslToRgb(210,0.03,0.95-hsl[2]*0.04);
+      else{var tl=Math.max(0.04,Math.min(0.62,hsl[2]*(tie.l||1.15)));
+        if(tie.pattern==='striped'&&((x+y)%46)<13)tl=Math.min(0.72,tl+0.26);
+        if(tie.pattern==='dotted'){var dx=(x%44)-22,dy=(y%44)-22;if(dx*dx+dy*dy<52)tl=Math.min(0.75,tl+0.30);}
+        out=hslToRgb(tie.h,tie.s,tl);}
+    }else if(!isShirt){
+      if(coat.shirt)out=hslToRgb(coat.h,coat.s,Math.min(0.93,0.80+hsl[2]*0.45));
+      else out=hslToRgb(coat.h,coat.s,Math.max(0.02,Math.min(0.72,hsl[2]*(coat.l||1))));
+    }
+    if(out){px[i]=out[0];px[i+1]=out[1];px[i+2]=out[2];}
+  }
+  ctx.putImageData(data,0,0);suitCache[key]=c;suitImg=c;draw();
+}
+function loadBaseSuit(){var i=new Image();i.onload=function(){baseSuit=i;makeVariant();};i.src=window.FCP_SUITS.navy;}
+function sizeMm(){var p=$('preset').value.split('x');return{w:Number(p[0]),h:Number(p[1])};}
+function personTransform(W,H){
+  var zoom=Number($('zoom').value)/100;
+  var sc=Math.max(W/person.width,H/person.height)*zoom;
+  var dw=person.width*sc,dh=person.height*sc;
+  var ex=Math.max(0,dw-W),ey=Math.max(0,dh-H);
+  return{sc:sc,dw:dw,dh:dh,ox:-ex/2+(Number($('px').value)/100)*(ex/2),oy:-ey/2+(Number($('py').value)/100)*(ey/2)};
+}
+function drawSuit(ctx,W,H){
+  if(!suitImg||coatName==='none')return;
+  var size=Number($('size').value)/100,cx=W*Number($('x').value)/100,top=H*Number($('y').value)/100;
+  var sw=W*1.55*size,sh=sw*suitImg.height/suitImg.width;
+  var neckF=Number($('neck').value)/100,shF=Number($('shoulder').value)/100;
+  var rot=Number($('rot').value)*Math.PI/180;
+  ctx.save();ctx.translate(cx,top+sh*0.18);ctx.rotate(rot);ctx.translate(-cx,-(top+sh*0.18));
+  ctx.save();ctx.globalAlpha=0.25;ctx.filter='blur(8px) brightness(0)';
+  ctx.drawImage(suitImg,cx-sw/2,top+10,sw,sh);ctx.restore();
+  var grad=ctx.createRadialGradient(cx,top+sh*0.10,8,cx,top+sh*0.10,sw*0.30);
+  grad.addColorStop(0,'rgba(0,0,0,0.30)');grad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=grad;ctx.fillRect(cx-sw*0.32,top-sh*0.04,sw*0.64,sh*0.30);
+  ctx.filter='brightness('+$('light').value+'%) contrast(102%) saturate(98%) blur(0.4px)';
+  var strips=70,srcH=suitImg.height/strips;
+  for(var s=0;s<strips;s++){
+    var t=s/(strips-1),f=neckF+(shF-neckF)*Math.min(1,t*2.6),dw=sw*f;
+    ctx.drawImage(suitImg,0,srcH*s,suitImg.width,srcH,cx-dw/2,top+sh*s/strips,dw,sh/strips+1.5);
+  }
+  ctx.filter='none';ctx.restore();
+}
+function renderSingle(){
+  var mm=sizeMm(),pw=Math.round(mm.w*MM),ph=Math.round(mm.h*MM);
+  var c=document.createElement('canvas');c.width=pw;c.height=ph;
+  var ctx=c.getContext('2d');ctx.fillStyle=bgColor;ctx.fillRect(0,0,pw,ph);
+  if(person){var t=personTransform(pw,ph);ctx.drawImage(person,t.ox,t.oy,t.dw,t.dh);drawSuit(ctx,pw,ph);}
+  return{canvas:c,pw:pw,ph:ph};
+}
+function drawSheet(single){
+  var copies=Number($('copies').value),W=Math.round(210*MM),H=Math.round(297*MM);
+  var margin=10*MM,gap=7*MM,best=null;
+  for(var cols=1;cols<=copies;cols++){var rows=Math.ceil(copies/cols);
+    var needW=cols*single.pw+(cols-1)*gap+margin*2,needH=rows*single.ph+(rows-1)*gap+margin*2;
+    if(needW<=W&&needH<=H){var waste=(W-needW)+(H-needH);if(!best||waste<best.waste)best={cols:cols,rows:rows,waste:waste};}}
+  var sheet=document.createElement('canvas');sheet.width=W;sheet.height=H;
+  var ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  if(!best)return{canvas:sheet,fits:false};
+  var gridW=best.cols*single.pw+(best.cols-1)*gap,gridH=best.rows*single.ph+(best.rows-1)*gap;
+  var sx=(W-gridW)/2,sy=(H-gridH)/2,tick=3*MM,off=1.2*MM;
+  ctx.strokeStyle='#888';ctx.lineWidth=Math.max(1,Math.round(MM*0.15));
+  for(var i=0;i<copies;i++){
+    var x=sx+(i%best.cols)*(single.pw+gap),y=sy+Math.floor(i/best.cols)*(single.ph+gap);
+    ctx.drawImage(single.canvas,x,y);
+    ctx.beginPath();
+    [[x,y,-1,-1],[x+single.pw,y,1,-1],[x,y+single.ph,-1,1],[x+single.pw,y+single.ph,1,1]].forEach(function(k){
+      ctx.moveTo(k[0]+k[2]*off,k[1]);ctx.lineTo(k[0]+k[2]*(off+tick),k[1]);
+      ctx.moveTo(k[0],k[1]+k[3]*off);ctx.lineTo(k[0],k[1]+k[3]*(off+tick));});
+    ctx.stroke();
+  }
+  return{canvas:sheet,fits:true};
+}
+function draw(){
+  var single=renderSingle(),cv=$('cv');
+  cv.width=single.pw;cv.height=single.ph;
+  cv.getContext('2d').drawImage(single.canvas,0,0);
+  var sheet=drawSheet(single),sc=$('sheet'),sctx=sc.getContext('2d');
+  sctx.fillStyle='#fff';sctx.fillRect(0,0,sc.width,sc.height);
+  sctx.drawImage(sheet.canvas,0,0,sc.width,sc.height);
+  var ready=!!person;
+  $('dl').disabled=!ready;$('dlSheet').disabled=!ready||!sheet.fits;$('dlPdf').disabled=!ready||!sheet.fits;
+  $('zoomVal').textContent=$('zoom').value+'%';$('pxVal').textContent=$('px').value;$('pyVal').textContent=$('py').value;
+  $('sizeVal').textContent=Math.round($('size').value)+'%';$('yVal').textContent=Math.round($('y').value)+'%';
+  $('xVal').textContent=Math.round($('x').value)+'%';$('shVal').textContent=Math.round($('shoulder').value)+'%';
+  $('neckVal').textContent=Math.round($('neck').value)+'%';$('rotVal').textContent=(Math.round($('rot').value*10)/10)+'°';
+  $('lightVal').textContent=Math.round($('light').value)+'%';
+}
+function setStatus(m,kind){var s=$('status');s.textContent=m||'';s.className='status'+(kind?' '+kind:'');}
+
+/* Auto fit: pose landmarks mapped through the same crop transform. */
+window.FCP_PRO_AUTOFIT=function(lm,iw,ih,W,H,zoom,px,py){
+  var sc=Math.max(W/iw,H/ih)*zoom,dw=iw*sc,dh=ih*sc;
+  var ex=Math.max(0,dw-W),ey=Math.max(0,dh-H);
+  var ox=-ex/2+(px/100)*(ex/2),oy=-ey/2+(py/100)*(ey/2);
+  function pt(i){return{x:lm[i].x*dw+ox,y:lm[i].y*dh+oy};}
+  var nose=pt(0),earL=pt(7),earR=pt(8),shL=pt(11),shR=pt(12);
+  var left=shL.x<shR.x?shL:shR,right=shL.x<shR.x?shR:shL;
+  var d=Math.hypot(right.x-left.x,right.y-left.y);
+  var faceW=Math.max(30,Math.hypot(earR.x-earL.x,earR.y-earL.y));
+  var mx=(left.x+right.x)/2;
+  var width=clamp(Math.max(faceW*2.65,Math.min(d*2.15,faceW*2.9)),W*0.6,W*2.2);
+  var top=nose.y+faceW*0.24;
+  return{
+    size:clamp(width/(W*1.55)*100,40,175),
+    x:clamp(mx/W*100,10,90),
+    y:clamp(top/H*100,20,90),
+    shoulder:100,
+    neck:clamp(faceW*0.84/(0.30*width)*100,75,130),
+    rot:clamp(Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI,-12,12)
+  };
+};
+function getLandmarker(){
+  if(landmarkerPromise)return landmarkerPromise;
+  var V='0.10.14';
+  var BUNDLE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V+'/vision_bundle.mjs';
+  var WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V+'/wasm';
+  var MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  function timeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]);}
+  landmarkerPromise=timeout(import(BUNDLE),45000).then(function(vision){
+    return vision.FilesetResolver.forVisionTasks(WASM).then(function(fileset){
+      function create(d){return vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'IMAGE',numPoses:1});}
+      return timeout(create('CPU'),60000).catch(function(){return timeout(create('GPU'),60000);});
+    });
+  }).catch(function(e){landmarkerPromise=null;throw e;});
+  return landmarkerPromise;
+}
+function animateTo(target){
+  var keys=['size','x','y','shoulder','neck','rot'],from={};
+  keys.forEach(function(k){from[k]=Number($(k).value);});
+  var t0=null;
+  function step(ts){if(!t0)t0=ts;var t=Math.min(1,(ts-t0)/650),e=1-Math.pow(1-t,3);
+    keys.forEach(function(k){$(k).value=from[k]+(target[k]-from[k])*e;});draw();
+    if(t<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+function autoFit(mySeq){
+  if(!imgForPose)return Promise.resolve(false);
+  return getLandmarker().then(function(lmkr){
+    if(mySeq!==seq)return false;
+    var scale=Math.min(1,1024/Math.max(imgForPose.width,imgForPose.height));
+    var c=document.createElement('canvas');
+    c.width=Math.round(imgForPose.width*scale);c.height=Math.round(imgForPose.height*scale);
+    c.getContext('2d').drawImage(imgForPose,0,0,c.width,c.height);
+    var result=lmkr.detect(c);
+    if(mySeq!==seq)return false;
+    var lm=result&&result.landmarks&&result.landmarks[0];
+    var ok=lm&&lm[11]&&lm[12]&&lm[0]&&(lm[11].visibility===undefined||lm[11].visibility>0.4)&&(lm[12].visibility===undefined||lm[12].visibility>0.4);
+    if(!ok)throw new Error('no landmarks');
+    var mm=sizeMm(),pw=Math.round(mm.w*MM),ph=Math.round(mm.h*MM);
+    animateTo(window.FCP_PRO_AUTOFIT(lm,orig.width,orig.height,pw,ph,Number($('zoom').value)/100,Number($('px').value),Number($('py').value)));
+    return true;
+  }).catch(function(){return false;});
+}
+function oneClick(){
+  if(!orig)return;
+  var mySeq=seq;
+  setStatus('ছবি তৈরি হচ্ছে…');
+  $('retry').classList.add('hidden');
+  var bgDone=FCP.removeBackground(orig,{token:mySeq,isStale:function(t){return t!==seq;}})
+    .then(function(res){
+      if(mySeq!==seq)return 'stale';
+      person=res.canvas;draw();
+      return res.status;
+    }).catch(function(){return 'failed';});
+  var fitDone=autoFit(mySeq);
+  Promise.all([bgDone,fitDone]).then(function(r){
+    if(mySeq!==seq)return;
+    draw();
+    if(r[0]==='ok'&&r[1])setStatus('হয়ে গেছে ✓ ব্যাকগ্রাউন্ড, কোট-টাই আর পাসপোর্ট মাপ তৈরি। এখন ডাউনলোড করুন।');
+    else if(r[0]==='ok')setStatus('ব্যাকগ্রাউন্ড হয়ে গেছে ✓ কোট স্লাইডার দিয়ে একটু ঠিক করে নিন।','warn');
+    else{$('retry').classList.remove('hidden');setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো যায়নি, আসল ছবি দিয়েই ডাউনলোড করা যাবে।','warn');}
+  });
+}
+function process(file){
+  var mySeq=++seq;
+  FCP.loadPhotoCanvas(file).then(function(loaded){
+    if(mySeq!==seq)return;
+    orig=loaded.canvas;person=loaded.canvas; /* photo first */
+    imgForPose=loaded.canvas;
+    $('oneclick').disabled=false;
+    draw();
+    oneClick();
+  }).catch(function(e){setStatus((e&&e.message)||'ছবিটি পড়া যায়নি। অন্য ছবি দিন।','error');});
+}
+function handleFile(file){
+  try{FCP.validateImageFile(file);}catch(e){setStatus(e.message,'error');return;}
+  process(file);
+}
+var dropzone=$('dropzone'),fileInput=$('file');
+dropzone.addEventListener('click',function(){fileInput.click();});
+dropzone.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fileInput.click();}});
+fileInput.addEventListener('change',function(){var f=fileInput.files&&fileInput.files[0];FCP.fileInputReset(fileInput);if(f)handleFile(f);});
+FCP.attachDropPaste(dropzone,handleFile);
+$('oneclick').addEventListener('click',oneClick);
+$('retry').addEventListener('click',oneClick);
+function pickRow(id,attr,set){
+  $(id).addEventListener('click',function(e){
+    var b=e.target.closest('button['+attr+']');if(!b)return;
+    set(b.getAttribute(attr));
+    Array.prototype.forEach.call($(id).children,function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+  });
+}
+pickRow('bgs','data-bg',function(v){bgColor=v;draw();});
+pickRow('coats','data-coat',function(v){coatName=v;makeVariant();});
+pickRow('ties','data-tie',function(v){tieName=v;makeVariant();});
+['zoom','px','py','size','y','x','shoulder','neck','rot','light'].forEach(function(k){$(k).addEventListener('input',draw);});
+$('preset').addEventListener('change',draw);
+$('copies').addEventListener('change',draw);
+(function(){
+  var cv=$('cv'),drag=null;
+  cv.addEventListener('pointerdown',function(e){if(!person)return;drag={px:e.clientX,py:e.clientY,x:Number($('px').value),y:Number($('py').value)};cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',function(e){
+    if(!drag)return;var r=cv.getBoundingClientRect();
+    $('px').value=clamp(drag.x+(e.clientX-drag.px)/r.width*160,-100,100);
+    $('py').value=clamp(drag.y+(e.clientY-drag.py)/r.height*160,-100,100);
+    draw();
+  });
+  ['pointerup','pointercancel'].forEach(function(ev){cv.addEventListener(ev,function(){drag=null;});});
+})();
+function jpeg300(canvas){return FCP.canvasToBlob(canvas,'image/jpeg',0.95).then(function(b){return FCP.setJpegDpi(b,300);});}
+$('dl').addEventListener('click',function(){
+  jpeg300(renderSingle().canvas).then(function(b){FCP.downloadBlob(b,'passport-photo-complete.jpg');FCP.toast('ডাউনলোড হয়েছে ('+FCP.formatBytes(b.size)+', 300 DPI)');})
+  .catch(function(e){setStatus(e.message,'error');});
+});
+$('dlSheet').addEventListener('click',function(){
+  var sheet=drawSheet(renderSingle());
+  if(!sheet.fits){setStatus('এই মাপে এত কপি A4-এ ধরবে না। কপি কমান।','error');return;}
+  jpeg300(sheet.canvas).then(function(b){FCP.downloadBlob(b,'passport-sheet-a4.jpg');FCP.toast('শিট ডাউনলোড হয়েছে ('+FCP.formatBytes(b.size)+')');})
+  .catch(function(e){setStatus(e.message,'error');});
+});
+$('dlPdf').addEventListener('click',function(){
+  var sheet=drawSheet(renderSingle());
+  if(!sheet.fits){setStatus('এই মাপে এত কপি A4-এ ধরবে না। কপি কমান।','error');return;}
+  jpeg300(sheet.canvas).then(function(b){return b.arrayBuffer();}).then(function(buf){
+    var pdf=FCP.makePdfFromJpeg(new Uint8Array(buf),210,297);
+    FCP.downloadBlob(pdf,'passport-sheet-a4.pdf');
+    FCP.toast('PDF শিট ডাউনলোড হয়েছে ('+FCP.formatBytes(pdf.size)+')');
+  }).catch(function(e){setStatus(e.message,'error');});
+});
+loadBaseSuit();
+draw();
+</script>
+</body>
+</html>

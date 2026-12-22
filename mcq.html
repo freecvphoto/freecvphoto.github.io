@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>চাকরির প্রস্তুতি MCQ ও মডেল টেস্ট | Free CV Photo</title>
+<meta name="description" content="বিসিএস, প্রাথমিক শিক্ষক ও ব্যাংক চাকরির প্রস্তুতির জন্য প্রতিদিনের MCQ ও টাইমারসহ মডেল টেস্ট। সম্পূর্ণ ফ্রি, অ্যাকাউন্ট ছাড়া।">
+<link rel="canonical" href="https://freecvphoto.github.io/mcq.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b6e4f">
+<link rel="stylesheet" href="style.css">
+<style>
+.mcq-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 15px;border:2px solid var(--border);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
+.mcq-opt[aria-pressed="true"]{border-color:var(--accent);font-weight:700}
+.mcq-opt.correct{border-color:#15803d;background:rgba(21,128,61,.12)}
+.mcq-opt.wrong{border-color:#b91c1c;background:rgba(185,28,28,.10)}
+.mcq-bar{height:10px;background:var(--border);border-radius:99px;overflow:hidden;margin:10px 0}
+.mcq-bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.mcq-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#timer{font-weight:800;font-size:1.15rem}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="index.html">Free<span>CV</span>Photo</a>
+<nav class="main-nav" aria-label="টুল">
+<a href="index.html">হোম</a><a href="cv.html">সিভি তৈরি</a><a href="gov-jobs.html">সরকারি চাকরি</a><a href="results.html">রেজাল্ট ও প্রবেশপত্র</a><a href="mcq.html" aria-current="page">MCQ প্রস্তুতি</a>
+</nav>
+<div class="header-tools"><button type="button" class="btn theme-toggle" aria-pressed="false">🌙 Dark</button></div>
+</div></header>
+
+<main class="wrap">
+<section class="hero" style="padding-bottom:8px">
+<h1>📝 চাকরির প্রস্তুতি MCQ</h1>
+<p class="bn">বিসিএস, প্রাথমিক শিক্ষক ও ব্যাংক ধরনের প্রশ্ন। প্রতিদিন নতুন ১০টি, উত্তর দিলেই ব্যাখ্যা। অ্যাকাউন্ট লাগবে না, ফোনেই চলবে।</p>
+</section>
+
+<section class="card" id="menu">
+<h2>কীভাবে অনুশীলন করবেন?</h2>
+<p style="display:flex;flex-wrap:wrap;gap:8px">
+<button type="button" class="btn btn-primary" id="start-daily">📅 আজকের ১০টি MCQ</button>
+<button type="button" class="btn" id="start-model">⏱️ মডেল টেস্ট (২০টি, ২০ মিনিট)</button>
+</p>
+<label for="cat">বিষয়ভিত্তিক অনুশীলন</label>
+<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<select id="cat" style="max-width:260px"></select>
+<button type="button" class="btn" id="start-cat">শুরু করুন</button>
+</p>
+<p class="hint" id="best"></p>
+<p class="hint">প্রশ্ন ব্যাংকে <span id="bank-count"></span>টি প্রশ্ন আছে। মডেল টেস্টে শেষে স্কোর ও সব উত্তর-ব্যাখ্যা দেখতে পাবেন।</p>
+</section>
+
+<section class="card hidden" id="quiz" aria-live="polite">
+<div class="mcq-meta"><strong id="progress"></strong><span id="timer" class="hidden"></span><span id="score-live"></span></div>
+<div class="mcq-bar"><i id="bar" style="width:0%"></i></div>
+<p class="hint" id="qcat"></p>
+<h2 id="question" style="font-size:1.2rem"></h2>
+<div id="options"></div>
+<p class="status hidden" id="explain"></p>
+<p style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" class="btn btn-primary hidden" id="next">পরের প্রশ্ন →</button>
+<button type="button" class="btn hidden" id="finish">শেষ করুন</button>
+<button type="button" class="btn" id="quit">বন্ধ করুন</button>
+</p>
+</section>
+
+<section class="card hidden" id="result">
+<h2 id="result-title"></h2>
+<p id="result-text" style="font-size:1.1rem"></p>
+<div id="review"></div>
+<p style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" class="btn btn-primary" id="again">আবার অনুশীলন</button>
+<a class="btn" href="gov-jobs.html">সরকারি চাকরির লিংক</a>
+<a class="btn" href="cv.html?cv=bn">বাংলা সিভি বানান</a>
+</p>
+</section>
+</main>
+
+<footer><div class="wrap">
+<nav aria-label="নিচের লিংক"><a href="index.html">হোম</a><a href="gov-jobs.html">সরকারি চাকরি</a><a href="results.html">রেজাল্ট ও প্রবেশপত্র</a><a href="privacy.html">গোপনীয়তা</a></nav>
+<p>Free CV Photo — অনুশীলনের স্কোর শুধু আপনার ফোনেই থাকে।</p>
+</div></footer>
+<script src="common.js"></script>
+<script src="feedback.js"></script>
+<script src="mcq-data.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i);};
+var BANK=window.FCP_MCQ||[];
+var BN=['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+function bn(n){return String(n).replace(/[0-9]/g,function(d){return BN[Number(d)];});}
+$('bank-count').textContent=bn(BANK.length);
+var cats=[];BANK.forEach(function(q){if(cats.indexOf(q[0])<0)cats.push(q[0]);});
+cats.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;$('cat').appendChild(o);});
+function showBest(){
+  var b=null;try{b=localStorage.getItem('fcp-mcq-best');}catch(e){}
+  $('best').textContent=b?('🏆 আপনার সেরা মডেল টেস্ট স্কোর: '+bn(b)+'/২০'):'';
+}
+showBest();
+
+var state=null,timerId=null;
+function seededPick(n,seed){
+  var idx=BANK.map(function(_,i){return i;});
+  var s=seed;
+  function rnd(){s=(s*1103515245+12345)%2147483648;return s/2147483648;}
+  for(var i=idx.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=idx[i];idx[i]=idx[j];idx[j]=t;}
+  return idx.slice(0,n).map(function(i){return BANK[i];});
+}
+function todaySeed(){
+  var p={};try{new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value;});}catch(e){}
+  return Number(p.year||2026)*10000+Number(p.month||1)*100+Number(p.day||1);
+}
+function start(questions,mode,seconds){
+  state={qs:questions,mode:mode,i:0,score:0,answered:[],left:seconds||0,locked:false};
+  $('menu').classList.add('hidden');$('result').classList.add('hidden');$('quiz').classList.remove('hidden');
+  $('timer').classList.toggle('hidden',mode!=='model');
+  clearInterval(timerId);
+  if(mode==='model'){
+    tickTimer();
+    timerId=setInterval(function(){state.left--;tickTimer();if(state.left<=0){clearInterval(timerId);finish();}},1000);
+  }
+  renderQ();
+  window.scrollTo(0,0);
+}
+function tickTimer(){
+  var m=Math.floor(Math.max(0,state.left)/60),s=Math.max(0,state.left)%60;
+  $('timer').textContent='⏱️ '+bn(m)+':'+bn(s<10?'0'+s:s);
+}
+function renderQ(){
+  var q=state.qs[state.i];
+  state.locked=false;
+  $('progress').textContent='প্রশ্ন '+bn(state.i+1)+' / '+bn(state.qs.length);
+  $('bar').style.width=(state.i/state.qs.length*100)+'%';
+  $('score-live').textContent=state.mode==='model'?'':'স্কোর: '+bn(state.score);
+  $('qcat').textContent='বিষয়: '+q[0];
+  $('question').textContent=q[1];
+  $('explain').classList.add('hidden');
+  $('next').classList.add('hidden');
+  $('finish').classList.toggle('hidden',state.mode!=='model');
+  var box=$('options');box.innerHTML='';
+  q[2].forEach(function(opt,oi){
+    var b=document.createElement('button');
+    b.type='button';b.className='mcq-opt';b.setAttribute('aria-pressed','false');
+    b.textContent=['ক','খ','গ','ঘ'][oi]+'. '+opt;
+    b.addEventListener('click',function(){answer(oi,b);});
+    box.appendChild(b);
+  });
+}
+function answer(oi,btn){
+  if(state.locked)return;
+  var q=state.qs[state.i];
+  var correct=oi===q[3];
+  if(correct)state.score++;
+  state.answered[state.i]={pick:oi,correct:correct};
+  if(state.mode==='model'){
+    Array.prototype.forEach.call($('options').children,function(b){b.setAttribute('aria-pressed','false');});
+    btn.setAttribute('aria-pressed','true');
+    $('next').classList.remove('hidden');
+    $('next').textContent=state.i===state.qs.length-1?'ফলাফল দেখুন':'পরের প্রশ্ন →';
+    return;
+  }
+  state.locked=true;
+  Array.prototype.forEach.call($('options').children,function(b,bi){
+    if(bi===q[3])b.classList.add('correct');
+    else if(bi===oi)b.classList.add('wrong');
+    b.disabled=true;
+  });
+  var ex=$('explain');
+  ex.textContent=(correct?'✅ সঠিক! ':'❌ ভুল। সঠিক উত্তর: '+q[2][q[3]]+'। ')+q[4];
+  ex.className='status '+(correct?'':'warn');
+  $('score-live').textContent='স্কোর: '+bn(state.score);
+  $('next').classList.remove('hidden');
+  $('next').textContent=state.i===state.qs.length-1?'ফলাফল দেখুন':'পরের প্রশ্ন →';
+}
+$('next').addEventListener('click',function(){
+  if(state.i<state.qs.length-1){state.i++;renderQ();}
+  else finish();
+});
+$('finish').addEventListener('click',finish);
+$('quit').addEventListener('click',function(){
+  clearInterval(timerId);
+  $('quiz').classList.add('hidden');$('menu').classList.remove('hidden');showBest();
+});
+function finish(){
+  clearInterval(timerId);
+  $('quiz').classList.add('hidden');$('result').classList.remove('hidden');
+  $('bar').style.width='100%';
+  var total=state.qs.length;
+  $('result-title').textContent=state.mode==='model'?'⏱️ মডেল টেস্টের ফলাফল':'🎉 অনুশীলন শেষ';
+  var msg='আপনার স্কোর: '+bn(state.score)+' / '+bn(total);
+  if(state.mode==='model'){
+    try{
+      var prev=Number(localStorage.getItem('fcp-mcq-best')||0);
+      if(state.score>prev)localStorage.setItem('fcp-mcq-best',String(state.score));
+    }catch(e){}
+    var un=total-state.answered.filter(Boolean).length;
+    if(un>0)msg+=' (উত্তর দেননি '+bn(un)+'টি)';
+  }
+  msg+=state.score>=total*0.8?' — খুব ভালো! এভাবেই চালিয়ে যান।':state.score>=total*0.5?' — ভালো হচ্ছে, ব্যাখ্যাগুলো দেখে নিন।':' — হতাশ হবেন না, প্রতিদিন একটু করে অনুশীলন করুন।';
+  $('result-text').textContent=msg;
+  var rev=$('review');rev.innerHTML='<h3>সব উত্তর ও ব্যাখ্যা</h3>';
+  state.qs.forEach(function(q,i){
+    var a=state.answered[i];
+    var d=document.createElement('div');d.className='card';d.style.margin='10px 0';
+    var ok=a&&a.correct;
+    d.innerHTML='';
+    var h=document.createElement('p');
+    h.innerHTML='<strong>'+(ok?'✅':'❌')+' '+bn(i+1)+'.</strong> ';
+    h.appendChild(document.createTextNode(q[1]));
+    var p=document.createElement('p');
+    p.textContent='সঠিক উত্তর: '+q[2][q[3]]+(a&&!ok?' · আপনার উত্তর: '+q[2][a.pick]:a?'':' · উত্তর দেননি')+' — '+q[4];
+    d.appendChild(h);d.appendChild(p);rev.appendChild(d);
+  });
+  window.scrollTo(0,0);
+}
+$('again').addEventListener('click',function(){
+  $('result').classList.add('hidden');$('menu').classList.remove('hidden');showBest();
+});
+$('start-daily').addEventListener('click',function(){start(seededPick(10,todaySeed()),'daily');});
+$('start-model').addEventListener('click',function(){
+  start(seededPick(20,Math.floor(Math.random()*2147483647)),'model',20*60);
+});
+$('start-cat').addEventListener('click',function(){
+  var c=$('cat').value;
+  var qs=BANK.filter(function(q){return q[0]===c;}).slice();
+  var s=todaySeed()+c.length*7919;
+  for(var i=qs.length-1;i>0;i--){s=(s*1103515245+12345)%2147483648;var j=Math.floor(s/2147483648*(i+1));var t=qs[i];qs[i]=qs[j];qs[j]=t;}
+  start(qs.slice(0,10),'practice');
+});
+})();
+</script>
+</body>
+</html>
