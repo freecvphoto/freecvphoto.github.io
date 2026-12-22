@@ -106,3 +106,9 @@ Accessibility/SEO: সব field-এ visible label, aria-label, slider মান 
 - এক ক্লিকে সম্পূর্ণ পাসপোর্ট ছবি (passport-pro.html): ব্যাকগ্রাউন্ডের রঙ, কোট-টাই অটো ফিট ও বিভিন্ন রঙ, পাসপোর্ট মাপ, প্রিন্ট শিট JPEG/PDF এক ফ্লোতে; ছবি আগে যোগ হয়, ব্যর্থ হলে আসল ছবি ব্যবহারযোগ্য থাকে।
 - চাকরির প্রস্তুতি MCQ (mcq.html + mcq-data.js): ১২০টি প্রশ্নের ব্যাংক, প্রতিদিনের ১০টি ব্যাখ্যাসহ, বিষয়ভিত্তিক অনুশীলন এবং টাইমারসহ ২০ প্রশ্নের মডেল টেস্ট ও স্কোর।
 - হোমপেজে গোছানোভাবে নতুন কার্ড যোগ; sitemap হালনাগাদ।
+
+## MCQ bank expansion (2026-12-22)
+- MCQ bank expanded to 3,009 questions: Bangla, English, math, mental ability, Bangladesh affairs, international, science, ICT, plus 442 previous-year-style questions across 10 post tracks (BCS, primary, bank, NTRCA, police/defence, railway, health/nurse, office/computer operator, university admission, SSC/HSC board).
+- Post/track filter, subject practice, previous-year-style practice, daily 10 and timed model test.
+- Multi-level exam: Level 1-4, unlock at 70%+, stars/best/streak saved on device, 10/20/50 question timed sets, instant green-light feedback or exam mode with review.
+- Question data sharded into lazy-loaded files so the page stays fast.

@@ -12,7 +12,14 @@
 <style>
 .mcq-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 15px;border:2px solid var(--border);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
 .mcq-opt[aria-pressed="true"]{border-color:var(--accent);font-weight:700}
-.mcq-opt.correct{border-color:#15803d;background:rgba(21,128,61,.12)}
+.mcq-opt.correct{border-color:#15803d;background:rgba(21,128,61,.18);box-shadow:0 0 0 4px rgba(34,197,94,.35),0 0 24px rgba(34,197,94,.65);animation:greenPulse .7s ease}
+.mcq-opt.wrong{box-shadow:0 0 0 4px rgba(239,68,68,.25)}
+@keyframes greenPulse{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+.level-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.level-card{border:2px solid var(--border);border-radius:14px;padding:14px;text-align:center;background:var(--card,#fff);cursor:pointer;font:inherit;color:inherit}
+.level-card[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,110,79,.2)}
+.level-card:disabled{opacity:.45;cursor:not-allowed}
+.level-card b{display:block;font-size:1.05rem}.stars{color:#f59e0b;letter-spacing:2px}
 .mcq-opt.wrong{border-color:#b91c1c;background:rgba(185,28,28,.10)}
 .mcq-bar{height:10px;background:var(--border);border-radius:99px;overflow:hidden;margin:10px 0}
 .mcq-bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
@@ -36,10 +43,24 @@
 </section>
 
 <section class="card" id="menu">
+<h2>🏆 Multi-Level MCQ Exam</h2>
+<p class="hint">Level ১ থেকে শুরু করুন। ৭০% বা বেশি পেলে পরের level খুলবে। অগ্রগতি আপনার ফোনেই সেভ থাকে।</p>
+<div class="level-grid" id="levels"></div>
+<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<label>প্রশ্ন <select id="exam-size"><option value="10">১০টি</option><option value="20" selected>২০টি</option><option value="50">৫০টি</option></select></label>
+<label>ধরন <select id="exam-mode"><option value="instant">সঙ্গে সঙ্গে উত্তর (green light)</option><option value="exam">পরীক্ষা (শেষে ফলাফল)</option></select></label>
+<button type="button" class="btn btn-primary" id="start-level">▶️ Level Exam শুরু করুন</button>
+</p>
+<p class="hint" id="records"></p>
 <h2>কীভাবে অনুশীলন করবেন?</h2>
 <p style="display:flex;flex-wrap:wrap;gap:8px">
 <button type="button" class="btn btn-primary" id="start-daily">📅 আজকের ১০টি MCQ</button>
 <button type="button" class="btn" id="start-model">⏱️ মডেল টেস্ট (২০টি, ২০ মিনিট)</button>
+</p>
+<label for="track">পদ / পরীক্ষা বেছে নিন</label>
+<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<select id="track" style="max-width:320px"></select>
+<button type="button" class="btn" id="start-prev">📚 বিগত বছরের ধরনের প্রশ্ন</button>
 </p>
 <label for="cat">বিষয়ভিত্তিক অনুশীলন</label>
 <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -82,21 +103,81 @@
 </div></footer>
 <script src="common.js"></script>
 <script src="feedback.js"></script>
-<script src="mcq-data.js"></script>
 <script>
 (function(){
 'use strict';
 var $=function(i){return document.getElementById(i);};
-var BANK=window.FCP_MCQ||[];
+var BANK=null;
+var PARTS=['mcq-data.js','mcq-part-bangla-english.js','mcq-part-gk.js','mcq-part-science-ict.js','mcq-part-math.js','mcq-prev1.js','mcq-prev2.js'];
+function loadBank(cb){
+  if(BANK){cb();return;}
+  var done=0;
+  PARTS.forEach(function(src){
+    var sc=document.createElement('script');sc.src=src;
+    sc.onload=sc.onerror=function(){
+      if(++done===PARTS.length){
+        BANK=[].concat(window.FCP_MCQ||[],window.FCP_MCQ_PART1||[],window.FCP_MCQ_PART2||[],window.FCP_MCQ_PART3||[],window.FCP_MCQ_PART4||[],window.FCP_MCQ_PREV1||[],window.FCP_MCQ_PREV2||[]);
+        $('bank-count').textContent=bn(BANK.length);
+        cb();
+      }
+    };
+    document.head.appendChild(sc);
+  });
+}
 var BN=['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
 function bn(n){return String(n).replace(/[0-9]/g,function(d){return BN[Number(d)];});}
-$('bank-count').textContent=bn(BANK.length);
-var cats=[];BANK.forEach(function(q){if(cats.indexOf(q[0])<0)cats.push(q[0]);});
+$('bank-count').textContent='৩,০০০+';
+var cats=['বাংলা','English','গণিত','মানসিক দক্ষতা','বাংলাদেশ বিষয়াবলি','আন্তর্জাতিক বিষয়াবলি','বিজ্ঞান','ICT','সাধারণ জ্ঞান','বিজ্ঞান ও ICT'];
 cats.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;$('cat').appendChild(o);});
+var TRACKS={
+'BCS':['বাংলা','English','গণিত','মানসিক দক্ষতা','বাংলাদেশ বিষয়াবলি','আন্তর্জাতিক বিষয়াবলি','বিজ্ঞান','ICT','সাধারণ জ্ঞান'],
+'প্রাথমিক শিক্ষক':['বাংলা','English','গণিত','বাংলাদেশ বিষয়াবলি','বিজ্ঞান','সাধারণ জ্ঞান'],
+'ব্যাংক':['English','গণিত','মানসিক দক্ষতা','ICT','আন্তর্জাতিক বিষয়াবলি','বাংলা'],
+'NTRCA/শিক্ষক':['বাংলা','English','গণিত','বিজ্ঞান','বাংলাদেশ বিষয়াবলি','ICT'],
+'পুলিশ/সেনা/নৌ/বিমান বাহিনী':['বাংলা','English','গণিত','সাধারণ জ্ঞান','বাংলাদেশ বিষয়াবলি','মানসিক দক্ষতা'],
+'রেলওয়ে':['বাংলা','English','গণিত','সাধারণ জ্ঞান','বাংলাদেশ বিষয়াবলি','বিজ্ঞান'],
+'স্বাস্থ্য/নার্স':['বিজ্ঞান','English','বাংলাদেশ বিষয়াবলি','গণিত','বিজ্ঞান ও ICT'],
+'অফিস সহায়ক/কম্পিউটার অপারেটর':['ICT','English','বাংলা','গণিত','সাধারণ জ্ঞান'],
+'বিশ্ববিদ্যালয় ভর্তি':['বাংলা','English','গণিত','বিজ্ঞান','ICT','মানসিক দক্ষতা'],
+'SSC/HSC বোর্ড':['বাংলা','English','গণিত','বিজ্ঞান','ICT','বিজ্ঞান ও ICT']
+};
+['সব পদ'].concat(Object.keys(TRACKS)).forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;$('track').appendChild(o);});
+function pool(){
+  var t=$('track').value;
+  if(t==='সব পদ'||!TRACKS[t])return BANK;
+  return BANK.filter(function(q){return q[5]===t||TRACKS[t].indexOf(q[0])>=0;});
+}
+function shufflePick(qs,n){
+  var a=qs.slice();var s=todaySeed()+a.length;
+  for(var i=a.length-1;i>0;i--){s=(s*1103515245+12345)%2147483648;var j=Math.floor(s/2147483648*(i+1));var tmp=a[i];a[i]=a[j];a[j]=tmp;}
+  return a.slice(0,n);
+}
 function showBest(){
   var b=null;try{b=localStorage.getItem('fcp-mcq-best');}catch(e){}
   $('best').textContent=b?('🏆 আপনার সেরা মডেল টেস্ট স্কোর: '+bn(b)+'/২০'):'';
 }
+var LEVELS=[
+ {name:'Level ১ · সহজ',cats:['বাংলা','সাধারণ জ্ঞান','বিজ্ঞান ও ICT','SSC/HSC বোর্ড']},
+ {name:'Level ২ · মাঝারি',cats:['বাংলা','English','গণিত','বাংলাদেশ বিষয়াবলি','বিজ্ঞান','ICT']},
+ {name:'Level ৩ · কঠিন',cats:['English','গণিত','মানসিক দক্ষতা','আন্তর্জাতিক বিষয়াবলি','বাংলাদেশ বিষয়াবলি','ICT']},
+ {name:'Level ৪ · BCS/বিশেষজ্ঞ',cats:['মানসিক দক্ষতা','আন্তর্জাতিক বিষয়াবলি','English','গণিত','বিগত বছরের ধরনের প্রশ্ন']}
+];
+var curLevel=0;
+function levelState(){try{return JSON.parse(localStorage.getItem('fcp-mcq-levels')||'{"unlocked":1,"stars":{},"best":0,"streak":0,"last":""}');}catch(e){return{unlocked:1,stars:{},best:0,streak:0,last:''};}}
+function saveLevelState(st){try{localStorage.setItem('fcp-mcq-levels',JSON.stringify(st));}catch(e){}}
+function renderLevels(){
+  var st=levelState();var box=$('levels');box.innerHTML='';
+  LEVELS.forEach(function(lv,i){
+    var b=document.createElement('button');b.type='button';b.className='level-card';
+    b.disabled=i>=st.unlocked;b.setAttribute('aria-pressed',i===curLevel?'true':'false');
+    var stars=st.stars[i]||0;
+    b.innerHTML='<b>'+(i<st.unlocked?'':'🔒 ')+lv.name+'</b><span class="stars">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</span>';
+    b.addEventListener('click',function(){curLevel=i;renderLevels();});
+    box.appendChild(b);
+  });
+  $('records').textContent='🏅 সেরা স্কোর: '+bn(st.best)+'% · 🔥 ধারাবাহিক দিন: '+bn(st.streak)+' · খোলা level: '+bn(st.unlocked)+'/৪';
+}
+renderLevels();
 showBest();
 
 var state=null,timerId=null;
@@ -114,9 +195,9 @@ function todaySeed(){
 function start(questions,mode,seconds){
   state={qs:questions,mode:mode,i:0,score:0,answered:[],left:seconds||0,locked:false};
   $('menu').classList.add('hidden');$('result').classList.add('hidden');$('quiz').classList.remove('hidden');
-  $('timer').classList.toggle('hidden',mode!=='model');
+  $('timer').classList.toggle('hidden',!(mode==='model'||mode.indexOf('level')===0));
   clearInterval(timerId);
-  if(mode==='model'){
+  if(mode==='model'||mode.indexOf('level')===0){
     tickTimer();
     timerId=setInterval(function(){state.left--;tickTimer();if(state.left<=0){clearInterval(timerId);finish();}},1000);
   }
@@ -132,12 +213,12 @@ function renderQ(){
   state.locked=false;
   $('progress').textContent='প্রশ্ন '+bn(state.i+1)+' / '+bn(state.qs.length);
   $('bar').style.width=(state.i/state.qs.length*100)+'%';
-  $('score-live').textContent=state.mode==='model'?'':'স্কোর: '+bn(state.score);
+  $('score-live').textContent=(state.mode==='model'||state.mode==='level-exam')?'':'স্কোর: '+bn(state.score);
   $('qcat').textContent='বিষয়: '+q[0];
   $('question').textContent=q[1];
   $('explain').classList.add('hidden');
   $('next').classList.add('hidden');
-  $('finish').classList.toggle('hidden',state.mode!=='model');
+  $('finish').classList.toggle('hidden',!(state.mode==='model'||state.mode.indexOf('level')===0));
   var box=$('options');box.innerHTML='';
   q[2].forEach(function(opt,oi){
     var b=document.createElement('button');
@@ -153,7 +234,7 @@ function answer(oi,btn){
   var correct=oi===q[3];
   if(correct)state.score++;
   state.answered[state.i]={pick:oi,correct:correct};
-  if(state.mode==='model'){
+  if(state.mode==='model'||state.mode==='level-exam'){
     Array.prototype.forEach.call($('options').children,function(b){b.setAttribute('aria-pressed','false');});
     btn.setAttribute('aria-pressed','true');
     $('next').classList.remove('hidden');
@@ -197,6 +278,17 @@ function finish(){
     var un=total-state.answered.filter(Boolean).length;
     if(un>0)msg+=' (উত্তর দেননি '+bn(un)+'টি)';
   }
+  if(state.mode.indexOf('level')===0){
+    var pct=Math.round(state.score/total*100);var st=levelState();
+    var stars=pct>=90?3:pct>=80?2:pct>=70?1:0;
+    if(stars>(st.stars[curLevel]||0))st.stars[curLevel]=stars;
+    if(pct>st.best)st.best=pct;
+    var today=new Date().toDateString();
+    if(st.last!==today){st.streak=(st.last===new Date(Date.now()-864e5).toDateString())?st.streak+1:1;st.last=today;}
+    if(pct>=70&&curLevel+1<LEVELS.length&&st.unlocked<curLevel+2){st.unlocked=curLevel+2;msg+=' 🎉 পরের level খুলেছে!';}
+    else if(pct<70)msg+=' ৭০% পেলে পরের level খুলবে।';
+    saveLevelState(st);renderLevels();
+  }
   msg+=state.score>=total*0.8?' — খুব ভালো! এভাবেই চালিয়ে যান।':state.score>=total*0.5?' — ভালো হচ্ছে, ব্যাখ্যাগুলো দেখে নিন।':' — হতাশ হবেন না, প্রতিদিন একটু করে অনুশীলন করুন।';
   $('result-text').textContent=msg;
   var rev=$('review');rev.innerHTML='<h3>সব উত্তর ও ব্যাখ্যা</h3>';
@@ -217,16 +309,34 @@ function finish(){
 $('again').addEventListener('click',function(){
   $('result').classList.add('hidden');$('menu').classList.remove('hidden');showBest();
 });
-$('start-daily').addEventListener('click',function(){start(seededPick(10,todaySeed()),'daily');});
+$('start-daily').addEventListener('click',function(){loadBank(function(){start(shufflePick(pool(),10),'daily');});});
 $('start-model').addEventListener('click',function(){
-  start(seededPick(20,Math.floor(Math.random()*2147483647)),'model',20*60);
+  loadBank(function(){var pl=pool();start(shufflePick(pl,20),'model',20*60);});
 });
 $('start-cat').addEventListener('click',function(){
+  loadBank(function(){
   var c=$('cat').value;
-  var qs=BANK.filter(function(q){return q[0]===c;}).slice();
+  var qs=pool().filter(function(q){return q[0]===c;}).slice(); if(!qs.length)qs=BANK.filter(function(q){return q[0]===c;}).slice();
   var s=todaySeed()+c.length*7919;
   for(var i=qs.length-1;i>0;i--){s=(s*1103515245+12345)%2147483648;var j=Math.floor(s/2147483648*(i+1));var t=qs[i];qs[i]=qs[j];qs[j]=t;}
   start(qs.slice(0,10),'practice');
+  });
+});
+$('start-level').addEventListener('click',function(){
+  loadBank(function(){
+    var lv=LEVELS[curLevel];var n=Number($('exam-size').value);
+    var qs=pool().filter(function(q){return lv.cats.indexOf(q[0])>=0||q[5]===lv.cats[0];});
+    if(qs.length<n)qs=BANK.filter(function(q){return lv.cats.indexOf(q[0])>=0;});
+    start(shufflePick(qs,n),$('exam-mode').value==='exam'?'level-exam':'level-instant',n*60);
+  });
+});
+$('start-prev').addEventListener('click',function(){
+  loadBank(function(){
+    var t=$('track').value;
+    var qs=BANK.filter(function(q){return q[0]==='বিগত বছরের ধরনের প্রশ্ন'&&(t==='সব পদ'||q[5]===t);});
+    if(!qs.length)qs=BANK.filter(function(q){return q[0]==='বিগত বছরের ধরনের প্রশ্ন';});
+    start(shufflePick(qs,10),'practice');
+  });
 });
 })();
 </script>
