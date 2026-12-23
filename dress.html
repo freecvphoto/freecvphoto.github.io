@@ -75,7 +75,7 @@ body.has-photo #cv{max-height:46vh;width:auto;max-width:100%}
 <label>Light match / আলো মেলানো <span id="lightVal">100%</span></label><input type="range" id="light" min="70" max="130" value="100">
 <p><button class="btn btn-primary" id="dl" type="button">Download photo / ছবি ডাউনলোড</button>
 <button class="btn" id="dlp" type="button">Passport size / পাসপোর্ট সাইজ</button></p>
-<p class="hint">সবচেয়ে ভালো ফল: সামনের ছবি, সোজা কাঁধ।</p>
+<p class="hint">👆 কোট টেনে সরান, দুই আঙুলে বড়-ছোট করুন, কোণার গোল handle টেনে মাপ বদলান। সবচেয়ে ভালো ফল: সামনের ছবি, সোজা কাঁধ।</p>
 </div><div class="preview" id="previewBox"><div class="preview-stage">
 <canvas id="cv" width="900" height="1125" aria-label="কোট-টাই ছবির প্রিভিউ"></canvas>
 <div class="photo-loading" id="photoLoading" hidden role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>ছবি আসছে…</span></div>
@@ -85,6 +85,7 @@ body.has-photo #cv{max-height:46vh;width:auto;max-width:100%}
 <script src="seg.js?v=3"></script>
 <script src="dress-suits.js"></script>
 <script src="dress-core.js?v=2"></script>
+<script src="dress-touch.js?v=1"></script>
 <script>
 "use strict";
 var $=function(i){return document.getElementById(i);};
@@ -134,6 +135,7 @@ function draw(){
   $('rotVal').textContent=(Math.round($('rot').value*10)/10)+'°';
   $('lightVal').textContent=Math.round($('light').value)+'%';
   $('liftVal').textContent=(Math.round($('lift').value*10)/10)+'%';
+  if(window.coatTouch)coatTouch.layout();
 }
 var drawQueued=false;
 function scheduleDraw(){if(drawQueued)return;drawQueued=true;
@@ -380,24 +382,11 @@ pickRow('ties','data-tie',function(v){tieName=v;});
   $(k).addEventListener('input',function(){animToken++;cancelPendingFit();scheduleDraw();});
 });
 
-(function(){
-  var c=$('cv'),drag=null;
-  c.addEventListener('pointerdown',function(e){
-    animToken++;cancelPendingFit();
-    drag={px:e.clientX,py:e.clientY,x:Number($('x').value),y:Number($('y').value)};
-    c.setPointerCapture(e.pointerId);
-  });
-  c.addEventListener('pointermove',function(e){
-    if(!drag)return;
-    var r=c.getBoundingClientRect();
-    $('x').value=clamp(drag.x+(e.clientX-drag.px)/r.width*100,10,90);
-    $('y').value=clamp(drag.y+(e.clientY-drag.py)/r.height*100,8,80);
-    scheduleDraw();
-  });
-  ['pointerup','pointercancel'].forEach(function(ev){
-    c.addEventListener(ev,function(){drag=null;});
-  });
-})();
+var coatTouch=window.FCP_COAT_TOUCH({canvas:$('cv'),widthFactor:0.98,
+  aspect:function(){return suitAspect();},
+  enabled:function(){return !!img;},
+  onStart:function(){animToken++;cancelPendingFit();},
+  onChange:function(){scheduleDraw();}});
 
 function download(w,h,name){
   var c=document.createElement('canvas');c.width=w;c.height=h;

@@ -127,7 +127,7 @@ body.has-photo #cv{max-height:44vh;width:auto;max-width:100%}
 <button class="btn" id="dlSheet" type="button" disabled>⬇ প্রিন্ট শিট JPEG</button>
 <button class="btn" id="dlPdf" type="button" disabled>⬇ প্রিন্ট শিট PDF</button>
 </p>
-<p class="hint">সামনের স্পষ্ট ছবি ও সোজা কাঁধে সবচেয়ে ভালো ফল আসবে।</p>
+<p class="hint">👆 কোট টেনে সরান, দুই আঙুলে বড়-ছোট করুন, কোণার handle টেনে মাপ বদলান। কোটের বাইরে টানলে ছবি সরবে।</p>
 </div>
 <div class="preview" id="previewBox"><div class="preview-stage">
 <canvas id="cv" width="413" height="531" aria-label="পাসপোর্ট ছবির প্রিভিউ"></canvas>
@@ -147,6 +147,7 @@ body.has-photo #cv{max-height:44vh;width:auto;max-width:100%}
 <script src="seg.js?v=3"></script>
 <script src="dress-suits.js"></script>
 <script src="dress-core.js?v=2"></script>
+<script src="dress-touch.js?v=1"></script>
 <script>
 "use strict";
 var $=function(i){return document.getElementById(i);};
@@ -235,6 +236,7 @@ function draw(){
   $('neckVal').textContent=Math.round($('neck').value)+'%';$('rotVal').textContent=(Math.round($('rot').value*10)/10)+'°';
   $('lightVal').textContent=Math.round($('light').value)+'%';
   $('liftVal').textContent=(Math.round($('lift').value*10)/10)+'%';
+  if(window.coatTouch)coatTouch.layout();
 }
 function scheduleDraw(){if(drawQueued)return;drawQueued=true;
   requestAnimationFrame(function(){drawQueued=false;draw();});}
@@ -425,17 +427,17 @@ pickRow('ties','data-tie',function(v){tieName=v;makeVariant();});
   $(k).addEventListener('input',function(){animToken++;manualSuit=true;scheduleDraw();});});
 $('preset').addEventListener('change',function(){applyCachedFit();draw();drawSheetPreview();});
 $('copies').addEventListener('change',function(){draw();drawSheetPreview();});
-(function(){
-  var cv=$('cv'),drag=null;
-  cv.addEventListener('pointerdown',function(e){if(!person)return;drag={px:e.clientX,py:e.clientY,x:Number($('px').value),y:Number($('py').value)};cv.setPointerCapture(e.pointerId);});
-  cv.addEventListener('pointermove',function(e){
-    if(!drag)return;var r=cv.getBoundingClientRect();
-    $('px').value=clamp(drag.x+(e.clientX-drag.px)/r.width*160,-100,100);
-    $('py').value=clamp(drag.y+(e.clientY-drag.py)/r.height*160,-100,100);
-    applyCachedFit();scheduleDraw();
-  });
-  ['pointerup','pointercancel'].forEach(function(ev){cv.addEventListener(ev,function(){drag=null;});});
-})();
+var coatTouch=window.FCP_COAT_TOUCH({canvas:$('cv'),widthFactor:1.55,
+  aspect:function(){return suitImg?suitImg.height/suitImg.width:1.2;},
+  enabled:function(){return !!person&&coatName!=='none';},
+  onStart:function(){animToken++;manualSuit=true;},
+  onChange:function(){scheduleDraw();},
+  onDragOutside:function(dx,dy,r,g){
+    if(!g.photoStart)g.photoStart={px:Number($('px').value),py:Number($('py').value)};
+    $('px').value=clamp(g.photoStart.px+dx/r.width*160,-100,100);
+    $('py').value=clamp(g.photoStart.py+dy/r.height*160,-100,100);
+    applyCachedFit();
+  }});
 function jpeg300(canvas){return FCP.canvasToBlob(canvas,'image/jpeg',0.95).then(function(b){return FCP.setJpegDpi(b,300);});}
 $('dl').addEventListener('click',function(){
   jpeg300(renderSingle().canvas).then(function(b){FCP.downloadBlob(b,'passport-photo-complete.jpg');FCP.toast('ডাউনলোড হয়েছে ('+FCP.formatBytes(b.size)+', 300 DPI)');})
