@@ -49,12 +49,11 @@
 <section class="card" id="menu">
 <h2>📖 কীভাবে খেলবেন?</h2>
 <p style="line-height:2;margin:6px 0">
-🧰 পদ / Level বেছে নিন<br>
-❓ প্রশ্ন আসবে একটার পর একটা<br>
-✅ ঠিক উত্তরে <strong style="color:#15803d">সবুজ আলো</strong>, ভুলে ব্যাখ্যা<br>
-⏱️ Timer-এর মধ্যে শেষ করুন · ৭০% পেলে পরের Level খুলবে<br>
-🔒 বড় Level চাইলে ট্যাপ করে ছোট্ট test দিন<br>
-📚 <strong>হাজার হাজার প্রশ্ন আছে</strong> — সব পদের
+🧰 Level বেছে নিন — প্রতিবার এক <strong>সেট</strong> প্রশ্ন আসবে (১০ / ২০ / ৫০টি, নিচে বেছে নিন)<br>
+❓ সেটের প্রশ্ন একটার পর একটা শেষ করুন · ঠিক উত্তরে <strong style="color:#15803d">সবুজ আলো</strong><br>
+▶️ সেট শেষ হলে <strong>“পরের সেট: নতুন প্রশ্ন”</strong> চাপুন — আবার নতুন সেট আসবে<br>
+🔁 <strong>হাজার হাজার প্রশ্ন আছে</strong> — আগের প্রশ্ন আবার আসবে না, সব শেষ না হওয়া পর্যন্ত<br>
+🏆 সেটে ৭০% পেলেই পরের Level খুলবে
 </p>
 <h2>🏆 Multi-Level MCQ Exam</h2>
 <p class="hint">Level ১ থেকে শুরু করুন। ৭০% বা বেশি পেলে পরের level খুলবে। অগ্রগতি আপনার ফোনেই সেভ থাকে।</p>
@@ -65,7 +64,7 @@
 <button type="button" class="btn btn-primary" id="start-placement">🎯 Placement Test শুরু করুন</button>
 </div>
 <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-<label>প্রশ্ন <select id="exam-size"><option value="10">১০টি</option><option value="20" selected>২০টি</option><option value="50">৫০টি</option></select></label>
+<label>প্রতি সেটে প্রশ্ন <select id="exam-size"><option value="10" selected>১০টির সেট</option><option value="20">২০টির সেট</option><option value="50">৫০টির সেট</option></select></label>
 <label>ধরন <select id="exam-mode"><option value="instant">সঙ্গে সঙ্গে উত্তর (green light)</option><option value="exam">পরীক্ষা (শেষে ফলাফল)</option></select></label>
 <button type="button" class="btn btn-primary" id="start-level">▶️ Level Exam শুরু করুন</button>
 </p>
@@ -110,7 +109,8 @@
 <p id="result-text" style="font-size:1.1rem"></p>
 <div id="review"></div>
 <p style="display:flex;gap:8px;flex-wrap:wrap">
-<button type="button" class="btn btn-primary" id="again">আবার অনুশীলন</button>
+<button type="button" class="btn btn-primary" id="next-set">▶️ পরের সেট: নতুন প্রশ্ন</button>
+<button type="button" class="btn" id="again">মেনুতে ফিরুন</button>
 <a class="btn" href="gov-jobs.html">সরকারি চাকরির লিংক</a>
 <a class="btn" href="cv.html?cv=bn">বাংলা সিভি বানান</a>
 </p>
@@ -169,6 +169,7 @@ function loadBank(cb){
       if(!ok)failed++;
       if(++done===PARTS.length){
         BANK=[].concat(window.FCP_MCQ||[],window.FCP_MCQ_PART1||[],window.FCP_MCQ_PART2||[],window.FCP_MCQ_PART3||[],window.FCP_MCQ_PART4||[],window.FCP_MCQ_PREV1||[],window.FCP_MCQ_PREV2||[]);
+        BANK.forEach(function(q,i){q._id=i;});
         bankLoading=false;setStartEnabled(true);
         var waiters=bankWaiters;bankWaiters=[];
         if(BANK.length){
@@ -210,6 +211,30 @@ function shufflePick(qs,n){
   for(var i=a.length-1;i>0;i--){s=(s*1103515245+12345)%2147483648;var j=Math.floor(s/2147483648*(i+1));var tmp=a[i];a[i]=a[j];a[j]=tmp;}
   return a.slice(0,n);
 }
+/* Seen-question tracking: a question does not repeat until the
+   whole pool has been used. IDs are bank indexes, kept on-device. */
+function seenSet(){try{return new Set(JSON.parse(localStorage.getItem('fcp-mcq-seen')||'[]'));}catch(e){return new Set();}}
+function saveSeen(set){try{localStorage.setItem('fcp-mcq-seen',JSON.stringify(Array.from(set).slice(-6000)));}catch(e){}}
+function qid(q){return q._id;}
+function pickUnseen(qs,n){
+  var seen=seenSet();
+  var fresh=qs.filter(function(q){return !seen.has(qid(q));});
+  if(fresh.length<n){
+    /* Pool exhausted: forget this pool's seen marks and start over. */
+    qs.forEach(function(q){seen.delete(qid(q));});
+    saveSeen(seen);
+    fresh=qs.slice();
+  }
+  var a=fresh.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a.slice(0,n);
+}
+function markSeen(qs){
+  var seen=seenSet();
+  qs.forEach(function(q){seen.add(qid(q));});
+  saveSeen(seen);
+}
+var lastStart=null;
 function showBest(){
   var b=null;try{b=localStorage.getItem('fcp-mcq-best');}catch(e){}
   $('best').textContent=b?('🏆 আপনার সেরা মডেল টেস্ট স্কোর: '+bn(b)+'/২০'):'';
@@ -231,7 +256,9 @@ function renderLevels(){
     if(locked)b.style.opacity='.75';
     b.setAttribute('aria-pressed',i===curLevel?'true':'false');
     var stars=st.stars[i]||0;
-    b.innerHTML='<b>'+(locked?'🔒 ':'')+lv.name+'</b><span class="stars">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</span>'+(locked?'<span class="hint" style="display:block">ট্যাপ করে placement test দিন</span>':'');
+    var doneSets=(st.sets&&st.sets[i])||0;
+    b.innerHTML='<b>'+(locked?'🔒 ':'')+lv.name+'</b><span class="stars">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</span>'+
+      '<span class="hint" style="display:block">'+(locked?'ট্যাপ করে placement test দিন':'শেষ করা সেট: '+bn(doneSets)+'টি')+'</span>';
     b.addEventListener('click',function(){
       if(locked){
         placementTarget=i;
@@ -244,7 +271,9 @@ function renderLevels(){
     });
     box.appendChild(b);
   });
-  $('records').textContent='🏅 সেরা স্কোর: '+bn(st.best)+'% · 🔥 ধারাবাহিক দিন: '+bn(st.streak)+' · খোলা level: '+bn(st.unlocked)+'/৪';
+  var sets=st.sets||{},totalSets=0;Object.keys(sets).forEach(function(k){totalSets+=sets[k];});
+  $('records').textContent='🏅 সেরা স্কোর: '+bn(st.best)+'% · 🔥 ধারাবাহিক দিন: '+bn(st.streak)+' · খোলা level: '+bn(st.unlocked)+'/৪'+
+    ' · ✅ শেষ করা সেট: '+bn(totalSets)+'টি · উত্তর দিয়েছেন: '+bn(st.answered||0)+'টি প্রশ্ন';
 }
 renderLevels();
 showBest();
@@ -341,6 +370,7 @@ $('quit').addEventListener('click',function(){
 });
 function finish(){
   clearInterval(timerId);
+  if(state&&state.qs)markSeen(state.qs);
   $('quiz').classList.add('hidden');$('result').classList.remove('hidden');
   $('bar').style.width='100%';
   var total=state.qs.length;
@@ -373,6 +403,8 @@ function finish(){
     var stars=pct>=90?3:pct>=80?2:pct>=70?1:0;
     if(stars>(st.stars[curLevel]||0))st.stars[curLevel]=stars;
     if(pct>st.best)st.best=pct;
+    st.sets=st.sets||{};st.sets[curLevel]=(st.sets[curLevel]||0)+1;
+    st.answered=(st.answered||0)+state.answered.filter(Boolean).length;
     var today=new Date().toDateString();
     if(st.last!==today){st.streak=(st.last===new Date(Date.now()-864e5).toDateString())?st.streak+1:1;st.last=today;}
     if(pct>=70&&curLevel+1<LEVELS.length&&st.unlocked<curLevel+2){st.unlocked=curLevel+2;msg+=' 🎉 পরের level খুলেছে!';}
@@ -400,42 +432,47 @@ $('again').addEventListener('click',function(){
   $('result').classList.add('hidden');$('menu').classList.remove('hidden');showBest();
 });
 $('start-daily').addEventListener('click',function(){loadBank(function(){start(shufflePick(pool(),10),'daily');});});
-$('start-model').addEventListener('click',function(){
-  loadBank(function(){var pl=pool();start(shufflePick(pl,20),'model',20*60);});
-});
-$('start-cat').addEventListener('click',function(){
+function startModelSet(){loadBank(function(){start(pickUnseen(pool(),20),'model',20*60);});}
+$('start-model').addEventListener('click',function(){lastStart=startModelSet;startModelSet();});
+function startCatSet(){
   loadBank(function(){
-  var c=$('cat').value;
-  var qs=pool().filter(function(q){return q[0]===c;}).slice(); if(!qs.length)qs=BANK.filter(function(q){return q[0]===c;}).slice();
-  var s=todaySeed()+c.length*7919;
-  for(var i=qs.length-1;i>0;i--){s=(s*1103515245+12345)%2147483648;var j=Math.floor(s/2147483648*(i+1));var t=qs[i];qs[i]=qs[j];qs[j]=t;}
-  start(qs.slice(0,10),'practice');
+    var c=$('cat').value;
+    var qs=pool().filter(function(q){return q[0]===c;});
+    if(!qs.length)qs=BANK.filter(function(q){return q[0]===c;});
+    start(pickUnseen(qs,Number($('exam-size').value)),'practice');
   });
-});
-$('start-level').addEventListener('click',function(){
+}
+$('start-cat').addEventListener('click',function(){lastStart=startCatSet;startCatSet();});
+function startLevelSet(){
   loadBank(function(){
     var lv=LEVELS[curLevel];var n=Number($('exam-size').value);
     var qs=pool().filter(function(q){return lv.cats.indexOf(q[0])>=0||q[5]===lv.cats[0];});
     if(qs.length<n)qs=BANK.filter(function(q){return lv.cats.indexOf(q[0])>=0;});
-    start(shufflePick(qs,n),$('exam-mode').value==='exam'?'level-exam':'level-instant',n*60);
+    start(pickUnseen(qs,n),$('exam-mode').value==='exam'?'level-exam':'level-instant',n*60);
   });
-});
+}
+$('start-level').addEventListener('click',function(){lastStart=startLevelSet;startLevelSet();});
 $('start-placement').addEventListener('click',function(){
   if(placementTarget===null)return;
   loadBank(function(){
     var lv=LEVELS[placementTarget];
     var qs=BANK.filter(function(q){return lv.cats.indexOf(q[0])>=0;});
     if(qs.length<10)qs=BANK.slice();
-    start(shufflePick(qs,10),'placement',10*60);
+    start(pickUnseen(qs,10),'placement',10*60);
   });
 });
-$('start-prev').addEventListener('click',function(){
+function startPrevSet(){
   loadBank(function(){
     var t=$('track').value;
     var qs=BANK.filter(function(q){return q[0]==='বিগত বছরের ধরনের প্রশ্ন'&&(t==='সব পদ'||q[5]===t);});
     if(!qs.length)qs=BANK.filter(function(q){return q[0]==='বিগত বছরের ধরনের প্রশ্ন';});
-    start(shufflePick(qs,10),'practice');
+    start(pickUnseen(qs,Number($('exam-size').value)),'practice');
   });
+}
+$('start-prev').addEventListener('click',function(){lastStart=startPrevSet;startPrevSet();});
+$('next-set').addEventListener('click',function(){
+  if(lastStart){lastStart();}
+  else{$('result').classList.add('hidden');$('menu').classList.remove('hidden');}
 });
 })();
 </script>

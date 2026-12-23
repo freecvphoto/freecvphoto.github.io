@@ -442,11 +442,14 @@ $("resetBtn").addEventListener("click", function(){
     setStatus("Nothing is ticked yet. / এখনো কিছু টিক দেওয়া হয়নি।", false);
     return;
   }
-  if(!window.confirm("Remove all ticks? Your own added items will stay. / সব টিক মুছে ফেলবেন? নিজের যোগ করা আইটেম থাকবে।")) return;
+  FCP.confirmModal("Remove all ticks? Your own added items will stay. / সব টিক মুছে ফেলবেন? নিজের যোগ করা আইটেম থাকবে।",
+    {okText:"Clear / মুছুন",cancelText:"Cancel / বাতিল"}).then(function(ok){
+  if(!ok) return;
   state.checked = {};
   saveState();
   render();
   setStatus("All ticks removed. / সব টিক মুছে ফেলা হয়েছে।", false);
+  });
 });
 $("printBtn").addEventListener("click", function(){
   $("printDate").textContent = "Printed / ছাপানো: " + new Date().toLocaleString();

@@ -1,4 +1,4 @@
-const CACHE='fcp-v7';
+const CACHE='fcp-v8';
 const CORE=['./','index.html','mcq.html','cv.html','passport.html','bg.html','gov-jobs.html','results.html','style.css','common.js','pwa.js','manifest.webmanifest','icon-maskable-512.png','apple-touch-icon.png','icon-192.png','icon-512.png','favicon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(CORE.map(u=>c.add(new Request(u,{cache:'reload'}))))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});

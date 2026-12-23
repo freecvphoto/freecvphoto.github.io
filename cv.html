@@ -331,7 +331,8 @@ section.cv-sec{break-inside:avoid}
     </fieldset>
 
     <div class="actions">
-      <button type="button" class="btn" id="printBtn">🖨 Print / Save PDF</button>
+      <button type="button" class="btn" id="pdfBtn">⬇ Download PDF</button>
+      <button type="button" class="btn secondary" id="printBtn">🖨 Print / Save PDF</button>
       <button type="button" class="btn danger" id="clearBtn">Clear CV data &amp; photo</button>
     </div>
     <p class="hint" id="clearHint">Clearing removes your CV and photo from this device. Your theme and language choices are kept.</p>
@@ -413,7 +414,7 @@ var FORM_BN={'Photo / ছবি':'ছবি','Personal / ব্যক্তি�
  'Training & certificates (one per line)':'প্রশিক্ষণ ও সার্টিফিকেট (প্রতি লাইনে একটি)','+ Add reference':'+ রেফারেন্স যোগ করুন',
  'Include declaration & signature':'অঙ্গীকার ও স্বাক্ষর রাখুন','Date':'তারিখ','Template':'টেমপ্লেট','Classic':'ক্লাসিক','Modern (sidebar)':'মডার্ন (সাইডবার)','Minimal':'মিনিমাল',
  'Accent colour':'রঙ বেছে নিন','Custom colour':'নিজের রঙ','Show / hide sections':'অংশ দেখান / লুকান',
- '🖨 Print / Save PDF':'🖨 প্রিন্ট / PDF সেভ করুন','Clear CV data & photo':'CV-র তথ্য ও ছবি মুছুন','Preview':'প্রিভিউ',
+ '🖨 Print / Save PDF':'🖨 প্রিন্ট / PDF সেভ করুন','⬇ Download PDF':'⬇ PDF ডাউনলোড করুন','Clear CV data & photo':'CV-র তথ্য ও ছবি মুছুন','Preview':'প্রিভিউ',
  'Job role':'পদের নাম','Company / organisation':'প্রতিষ্ঠান','Start year':'শুরুর বছর','End year':'শেষের বছর','Present (still working)':'বর্তমানে কর্মরত',
  'Description':'বিবরণ','Level':'স্তর','Custom level':'নিজের স্তর','Institution':'প্রতিষ্ঠান','Board / University':'বোর্ড / বিশ্ববিদ্যালয়',
  'Group / Subject':'গ্রুপ / বিষয়','Custom group/subject':'নিজের গ্রুপ/বিষয়','Passing year':'পাসের বছর','Result type':'ফলাফলের ধরন','Result':'ফলাফল',
@@ -980,9 +981,144 @@ function init(){
  $('#cvForm').addEventListener('input',function(){sync();});
  $('#cvForm').addEventListener('change',function(){sync();});
  $('#cvForm').addEventListener('click',function(){setTimeout(applyLangUI,0);});
+
+ /* Direct PDF download: render the sheet to a canvas on-device
+    (SVG foreignObject with inlined styles, so Bangla shaping is
+    done by the browser itself), slice into A4 pages and save a
+    real .pdf file. Print dialog is only a fallback — it does not
+    work inside the app WebView. */
+ /* Render the sheet by drawing its measured layout onto a canvas.
+    (SVG foreignObject taints the canvas in Chrome, and a CDN
+    library would fail offline / in the app WebView, so this small
+    renderer draws backgrounds, borders, photo and text lines
+    directly. Text is drawn line by line, so Bangla shaping is
+    handled by the browser's own text engine.) */
+ function sheetToCanvas(){
+   var sheet=$('#cvSheet');
+   var W=794,scale=2;
+   var holder=document.createElement('div');
+   holder.setAttribute('style','position:fixed;left:-10000px;top:0;width:'+W+'px;background:#fff');
+   var clone=sheet.cloneNode(true); /* keep id so #cvSheet styles apply */
+   holder.appendChild(clone);
+   document.body.appendChild(holder);
+   clone.style.width=W+'px';clone.style.maxWidth='none';clone.style.margin='0';
+   clone.style.boxShadow='none';clone.style.minHeight='1123px';
+   var H=Math.max(1123,Math.ceil(clone.scrollHeight));
+   clone.style.minHeight=H+'px';
+   var base=clone.getBoundingClientRect();
+   var c=document.createElement('canvas');
+   c.width=W*scale;c.height=H*scale;
+   var ctx=c.getContext('2d');
+   ctx.scale(scale,scale);
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+   function rectOf(el){var r=el.getBoundingClientRect();
+     return {x:r.left-base.left,y:r.top-base.top,w:r.width,h:r.height};}
+   var els=[clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*')));
+   els.forEach(function(el){
+     var cs=getComputedStyle(el),r=rectOf(el);
+     if(r.w<=0||r.h<=0)return;
+     if(cs.backgroundColor&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&cs.backgroundColor!=='transparent'){
+       ctx.fillStyle=cs.backgroundColor;ctx.fillRect(r.x,r.y,r.w,r.h);
+     }
+     var bw=parseFloat(cs.borderTopWidth)||0;
+     if(bw>0&&cs.borderTopStyle!=='none'){
+       ctx.strokeStyle=cs.borderTopColor;ctx.lineWidth=bw;
+       ctx.strokeRect(r.x+bw/2,r.y+bw/2,Math.max(0,r.w-bw),Math.max(0,r.h-bw));
+     }else{
+       var bb=parseFloat(cs.borderBottomWidth)||0;
+       if(bb>0&&cs.borderBottomStyle!=='none'){
+         ctx.strokeStyle=cs.borderBottomColor;ctx.lineWidth=bb;
+         ctx.beginPath();ctx.moveTo(r.x,r.y+r.h-bb/2);ctx.lineTo(r.x+r.w,r.y+r.h-bb/2);ctx.stroke();
+       }
+     }
+     if(el.tagName==='IMG'&&el.naturalWidth){
+       var ir=el.naturalWidth/el.naturalHeight,br=r.w/r.h,sx=0,sy=0,sw=el.naturalWidth,sh=el.naturalHeight;
+       if(ir>br){sw=sh*br;sx=(el.naturalWidth-sw)/2;}else{sh=sw/br;sy=(el.naturalHeight-sh)/2;}
+       try{ctx.drawImage(el,sx,sy,sw,sh,r.x,r.y,r.w,r.h);}catch(e){}
+     }
+   });
+   var walker=document.createTreeWalker(clone,NodeFilter.SHOW_TEXT);
+   var lines=[];
+   while(walker.nextNode()){
+     var node=walker.currentNode;
+     if(!node.nodeValue||!node.nodeValue.trim())continue;
+     var parent=node.parentElement;
+     if(!parent)continue;
+     var cs=getComputedStyle(parent);
+     if(cs.display==='none'||cs.visibility==='hidden')continue;
+     var words=node.nodeValue.split(/(\s+)/);
+     var pos=0,cur=null;
+     words.forEach(function(word){
+       var start=pos;pos+=word.length;
+       if(!word.trim())return;
+       var range=document.createRange();
+       range.setStart(node,start);range.setEnd(node,start+word.length);
+       var r=range.getBoundingClientRect();
+       if(r.width<=0)return;
+       var x=r.left-base.left,y=r.top-base.top;
+       if(!cur||Math.abs(y-cur.y)>3){
+         cur={x:x,y:y,h:r.height,parts:[word],cs:cs};
+         lines.push(cur);
+       }else{
+         cur.parts.push(word);
+       }
+     });
+   }
+   lines.forEach(function(line){
+     var cs=line.cs;
+     ctx.fillStyle=cs.color;
+     ctx.font=(cs.fontStyle==='italic'?'italic ':'')+cs.fontWeight+' '+
+       cs.fontSize+' '+cs.fontFamily;
+     ctx.textBaseline='alphabetic';
+     var fs=parseFloat(cs.fontSize)||14;
+     ctx.fillText(line.parts.join(' '),line.x,line.y+line.h-fs*0.24);
+   });
+   holder.remove();
+   return Promise.resolve(c);
+ }
+ function downloadPdf(){
+   if(!validate())return;
+   render();
+   var btn=$('#pdfBtn');btn.disabled=true;
+   setStatus(msg('Making your PDF…','PDF তৈরি হচ্ছে…'));
+   sheetToCanvas().then(function(canvas){
+     var pageH=Math.round(canvas.width*297/210);
+     var pages=[];var jobs=[];
+     for(var y=0;y<canvas.height;y+=pageH){
+       (function(y){
+         var pc=document.createElement('canvas');
+         pc.width=canvas.width;pc.height=pageH;
+         var pctx=pc.getContext('2d');
+         pctx.fillStyle='#fff';pctx.fillRect(0,0,pc.width,pc.height);
+         pctx.drawImage(canvas,0,y,canvas.width,Math.min(pageH,canvas.height-y),
+           0,0,canvas.width,Math.min(pageH,canvas.height-y));
+         jobs.push(FCP.canvasToBlob(pc,'image/jpeg',0.92).then(function(b){
+           return b.arrayBuffer();
+         }).then(function(buf){pages.push({y:y,bytes:new Uint8Array(buf)});}));
+       })(y);
+     }
+     return Promise.all(jobs).then(function(){
+       pages.sort(function(a,b){return a.y-b.y;});
+       var pdf=FCP.makePdfFromJpegs(pages.map(function(p){return p.bytes;}),210,297);
+       var name=(($('#name').value||'').trim()||'CV').replace(/[^\w\u0980-\u09FF -]+/g,'').trim()||'CV';
+       FCP.downloadBlob(pdf,name+'-CV.pdf');
+       setStatus(msg('PDF downloaded ✓ Check your Downloads folder.',
+                     'PDF ডাউনলোড হয়েছে ✓ Downloads ফোল্ডারে দেখুন।'));
+     });
+   }).catch(function(e){window.__fcpPdfError=String(e&&e.message||e);
+     setStatus(msg('Direct PDF failed here — opening print instead.',
+                   'সরাসরি PDF হয়নি — প্রিন্ট খুলছি।'));
+     window.print();
+   }).then(function(){btn.disabled=false;});
+ }
+ $('#pdfBtn').addEventListener('click',downloadPdf);
  $('#printBtn').addEventListener('click',function(){if(validate()){render();window.print();}});
  $('#clearBtn').addEventListener('click',function(){
-  if(!confirm(msg('Clear your CV data and photo from this device? Theme and language choices will be kept.','এই ডিভাইস থেকে আপনার সিভি ও ছবি মুছবেন? থিম ও ভাষার পছন্দ থাকবে।')))return;
+  FCP.confirmModal(
+    msg('Clear your CV data and photo from this device? Theme and language choices will be kept.',
+        'এই ডিভাইস থেকে আপনার সিভি ও ছবি মুছবেন? থিম ও ভাষার পছন্দ থাকবে।'),
+    {okText:msg('Clear','মুছুন'),cancelText:msg('Cancel','বাতিল')}).then(function(ok){
+  if(!ok)return;
   try{localStorage.removeItem(KEY);}catch(e){}
   var keepLang=state.cvLang,keepNum=state.bnNumerals;state=defaults();state.cvLang=keepLang;state.bnNumerals=keepNum;state.showPhoto=true;
   /* reset form in place */
@@ -998,7 +1134,7 @@ function init(){
   $$('#sectionToggles input').forEach(function(c){c.checked=true;});
   renderSkillChips();renderHobbyChips();renderLanguages();applyLangUI();
   $$('.err').forEach(function(e){e.textContent='';});
-  render();setStatus(msg('CV data and photo cleared from this device.','এই ডিভাইস থেকে সিভি ও ছবি মুছে ফেলা হয়েছে।'));});
+  render();setStatus(msg('CV data and photo cleared from this device.','এই ডিভাইস থেকে সিভি ও ছবি মুছে ফেলা হয়েছে।'));});});
  applyLangUI();render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

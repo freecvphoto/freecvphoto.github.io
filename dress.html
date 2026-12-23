@@ -65,12 +65,12 @@ body.has-photo #cv{max-height:46vh;width:auto;max-width:100%}
 </div>
 <p><button class="btn" id="autofit" type="button">আবার অটো ফিট / Auto fit again</button>
 <span class="hint" id="fitStatus" aria-live="polite"></span></p>
-<label>Suit size / মাপ <span id="sizeVal">100%</span></label><input type="range" id="size" min="40" max="175" value="100">
-<label>Up / Down / উপর-নিচ <span id="yVal">41%</span></label><input type="range" id="y" min="8" max="80" value="41">
+<label>Suit size / মাপ <span id="sizeVal">115%</span></label><input type="range" id="size" min="40" max="220" value="115">
+<label>Up / Down / উপর-নিচ <span id="yVal">50%</span></label><input type="range" id="y" min="8" max="80" value="50">
 <label>Left / Right / ডান-বাম <span id="xVal">50%</span></label><input type="range" id="x" min="10" max="90" value="50">
 <label>Shoulder width / কাঁধের প্রস্থ <span id="shVal">100%</span></label><input type="range" id="shoulder" min="80" max="125" value="100">
 <label>Neck width / গলার প্রস্থ <span id="neckVal">100%</span></label><input type="range" id="neck" min="55" max="130" value="100">
-<label>Shoulder lift / কাঁধ তোলা <span id="liftVal">2%</span></label><input type="range" id="lift" min="0" max="10" step="0.5" value="2">
+<label>Shoulder lift / কাঁধ তোলা <span id="liftVal">4%</span></label><input type="range" id="lift" min="0" max="16" step="0.5" value="4">
 <label>Tilt / হেলানো <span id="rotVal">0°</span></label><input type="range" id="rot" min="-12" max="12" step="0.5" value="0">
 <label>Light match / আলো মেলানো <span id="lightVal">100%</span></label><input type="range" id="light" min="70" max="130" value="100">
 <p><button class="btn btn-primary" id="dl" type="button">Download photo / ছবি ডাউনলোড</button>
@@ -81,154 +81,38 @@ body.has-photo #cv{max-height:46vh;width:auto;max-width:100%}
 <div class="photo-loading" id="photoLoading" hidden role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>ছবি আসছে…</span></div>
 <div class="fit-badge" id="fitBadge" hidden role="status" aria-live="polite"></div>
 </div></div></div>
+<script src="common.js"></script>
+<script src="seg.js?v=3"></script>
 <script src="dress-suits.js"></script>
+<script src="dress-core.js?v=2"></script>
 <script>
 "use strict";
 var $=function(i){return document.getElementById(i);};
 var img=null, suitImg=null, baseSuit=null;
 var coatName='navy', tieName='maroon';
-var suitCache={}, photoSeq=0, landmarkerPromise=null, animToken=0, badgeTimer=null;
+var suitCache={}, photoSeq=0, landmarkerPromise=null, animToken=0, badgeTimer=null, personMask=null, origCanvas=null;
 
-var COATS={
-  navy:{h:222,s:0.52}, black:{h:222,s:0.06,l:0.55},
-  charcoal:{h:220,s:0.10,l:0.85}, grey:{h:220,s:0.08,l:1.55},
-  brown:{h:24,s:0.48,l:1.05}, shirt:{h:212,s:0.35,shirt:true}
-};
-var TIES={
-  maroon:{h:348,s:0.62}, blue:{h:222,s:0.72}, black:{h:220,s:0.05,l:0.5},
-  green:{h:145,s:0.55}, striped:{h:348,s:0.62,pattern:'striped'},
-  dotted:{h:214,s:0.62,pattern:'dotted'}, none:{none:true}
-};
-
-function rgbToHsl(r,g,b){
-  r/=255;g/=255;b/=255;
-  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,h=0,s=0;
-  if(d){s=l>0.5?d/(2-mx-mn):d/(mx+mn);
-    if(mx===r)h=((g-b)/d+(g<b?6:0));else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;
-    h*=60;}
-  return [h,s,l];
-}
-function hslToRgb(h,s,l){
-  h=((h%360)+360)%360/360;
-  var q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q;
-  function f(t){if(t<0)t+=1;if(t>1)t-=1;
-    if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;
-    if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;}
-  if(!s)return [l*255,l*255,l*255];
-  return [f(h+1/3)*255,f(h)*255,f(h-1/3)*255];
-}
-
-/* Recolour the photographic suit: coat and tie are recoloured separately
-   while keeping the real fabric shading, folds and texture. The white
-   shirt is left untouched. */
 function makeVariant(){
-  if(!baseSuit)return;
-  var key=coatName+'-'+tieName;
-  if(key==='navy-maroon'){suitImg=baseSuit;draw();return;}
-  if(suitCache[key]){suitImg=suitCache[key];draw();return;}
-  var w=baseSuit.width,h=baseSuit.height;
-  var c=document.createElement('canvas');c.width=w;c.height=h;
-  var ctx=c.getContext('2d');ctx.drawImage(baseSuit,0,0);
-  var data=ctx.getImageData(0,0,w,h),px=data.data;
-  var coat=COATS[coatName],tie=TIES[tieName];
-  for(var y=0;y<h;y++)for(var x=0;x<w;x++){
-    var i=(y*w+x)*4,a=px[i+3];
-    if(a<12)continue;
-    var r=px[i],g=px[i+1],b=px[i+2];
-    var hsl=rgbToHsl(r,g,b),out=null;
-    var isShirt=hsl[2]>0.60;
-    var isTie=x>w*0.40&&x<w*0.60&&y>h*0.03&&r>g+18&&r>b+18;
-    if(isTie){
-      if(tie.none){
-        out=hslToRgb(210,0.03,0.95-hsl[2]*0.04);
-      }else{
-        var tl=Math.max(0.04,Math.min(0.62,hsl[2]*(tie.l||1.15)));
-        if(tie.pattern==='striped'&&((x+y)%46)<13)tl=Math.min(0.72,tl+0.26);
-        if(tie.pattern==='dotted'){
-          var dx=(x%44)-22,dy=(y%44)-22;
-          if(dx*dx+dy*dy<52)tl=Math.min(0.75,tl+0.30);
-        }
-        out=hslToRgb(tie.h,tie.s,tl);
-      }
-    }else if(!isShirt){
-      if(coat.shirt){
-        out=hslToRgb(coat.h,coat.s,Math.min(0.93,0.80+hsl[2]*0.45));
-      }else{
-        out=hslToRgb(coat.h,coat.s,Math.max(0.02,Math.min(0.72,hsl[2]*(coat.l||1))));
-      }
-    }
-    if(out){px[i]=out[0];px[i+1]=out[1];px[i+2]=out[2];}
-  }
-  ctx.putImageData(data,0,0);
-  suitCache[key]=c;suitImg=c;draw();
+  suitImg=window.FCP_DRESS.makeVariant(baseSuit,coatName,tieName,suitCache);
+  draw();
 }
-
 function loadBaseSuit(){
   var i=new Image();
-  i.onload=function(){
-    /* Feather the cut-out edge so the coat sits on the photo instead of
-       looking like a sticker with a hard outline. */
-    try{
-      var c=document.createElement('canvas');c.width=i.width;c.height=i.height;
-      var ctx=c.getContext('2d');ctx.drawImage(i,0,0);
-      ctx.globalCompositeOperation='destination-in';
-      ctx.filter='blur(2px)';ctx.drawImage(i,0,0);
-      baseSuit=c;
-    }catch(e){baseSuit=i;}
-    makeVariant();
-  };
+  i.onload=function(){baseSuit=window.FCP_DRESS.prepareBase(i);makeVariant();};
   i.src=window.FCP_SUITS.navy;
 }
 
-/* Draw the suit fitted to the body:
-   - horizontal strip warp: collar follows the neck slider, body follows
-     the shoulder slider;
-   - shoulder lift: the outer columns rise a little so the coat shoulder
-     line follows the person's own shoulder slope and covers the clothes
-     underneath instead of leaving them peeking out above the coat. */
-var suitOff=null;
 function drawSuit(ctx,W,H){
-  if(!suitImg)return;
-  var size=Number($('size').value)/100;
-  var cx=W*Number($('x').value)/100;
-  var top=H*Number($('y').value)/100;
-  var sw=Math.max(40,Math.round(W*0.98*size));
-  var sh=Math.max(40,Math.round(sw*suitImg.height/suitImg.width));
-  var neckF=Number($('neck').value)/100;
-  var shF=Number($('shoulder').value)/100;
-  var lift=Number($('lift').value)/100*sh;
-  var light=Number($('light').value);
-  var rot=Number($('rot').value)*Math.PI/180;
-  if(!suitOff)suitOff=document.createElement('canvas');
-  if(suitOff.width!==sw||suitOff.height!==sh){suitOff.width=sw;suitOff.height=sh;}
-  var octx=suitOff.getContext('2d');
-  octx.clearRect(0,0,sw,sh);
-  octx.filter='brightness('+light+'%) contrast(102%) saturate(98%)';
-  var strips=64,srcH=suitImg.height/strips;
-  for(var s2=0;s2<strips;s2++){
-    var t=s2/(strips-1),ease=Math.min(1,t*2.6);
-    var f=neckF+(shF-neckF)*ease;
-    var dw=sw*f,dy=sh*s2/strips,dh=sh/strips+1.5;
-    octx.drawImage(suitImg,0,srcH*s2,suitImg.width,srcH,(sw-dw)/2,dy,dw,dh);
+  var mask=null;
+  if(img&&personMask){
+    var sc=Math.max(W/img.width,H/img.height);
+    mask={canvas:personMask,ox:(W-img.width*sc)/2,oy:0,dw:img.width*sc,dh:img.height*sc};
   }
-  octx.filter='none';
-  ctx.save();
-  ctx.translate(cx,top+sh*0.18);ctx.rotate(rot);
-  ctx.translate(-cx,-(top+sh*0.18));
-  ctx.save();
-  ctx.globalAlpha=0.16;ctx.filter='blur(7px) brightness(0)';
-  ctx.drawImage(suitOff,cx-sw/2,top+9,sw,sh);
-  ctx.restore();
-  var cols=120,colW=sw/cols;
-  for(var i2=0;i2<cols;i2++){
-    var u=Math.abs((i2+0.5)/cols*2-1);
-    var lx=Math.max(0,Math.min(1,(u-0.25)/0.6));
-    var shift=-lift*lx*lx*(3-2*lx);
-    ctx.drawImage(suitOff,i2*colW,0,colW+1,sh,cx-sw/2+i2*colW,top+shift,colW+1,sh);
-  }
-  ctx.restore();
+  window.FCP_DRESS.drawSuit(ctx,{suitImg:suitImg,W:W,H:H,widthFactor:0.98,mask:mask,
+    vals:{size:Number($('size').value),x:Number($('x').value),y:Number($('y').value),
+      shoulder:Number($('shoulder').value),neck:Number($('neck').value),
+      lift:Number($('lift').value),rot:Number($('rot').value),light:Number($('light').value)}});
 }
-
 function render(ctx,W,H){
   ctx.fillStyle='#eef2f7';ctx.fillRect(0,0,W,H);
   if(img){
@@ -238,8 +122,8 @@ function render(ctx,W,H){
   }
   drawSuit(ctx,W,H);
 }
-
 function draw(){
+
   var c=$('cv');
   render(c.getContext('2d'),c.width,c.height);
   $('sizeVal').textContent=Math.round($('size').value)+'%';
@@ -267,50 +151,7 @@ window.FCP_AUTOFIT=function(lm,iw,ih,W,H){
   var sc=Math.max(W/iw,H/ih);
   function pt(i){return {x:lm[i].x*iw*sc+(W-iw*sc)/2,y:lm[i].y*ih*sc,
     v:(lm[i].visibility===undefined?1:lm[i].visibility)};}
-  var nose=pt(0),eyeL=pt(2),eyeR=pt(5),earL=pt(7),earR=pt(8),
-      mouthL=pt(9),mouthR=pt(10),shL=pt(11),shR=pt(12);
-  function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
-  var faceW=dist(earL,earR);
-  if(!(faceW>24))faceW=dist(eyeL,eyeR)*1.8;
-  if(!(faceW>24))faceW=Math.max(40,dist(mouthL,mouthR)*2.4);
-  var mouthY=(mouthL.y+mouthR.y)/2;
-  var left=shL.x<shR.x?shL:shR,right=shL.x<shR.x?shR:shL;
-  var d=dist(left,right);
-  var shouldersOk=left.v>0.35&&right.v>0.35&&d>faceW*1.2&&d<W*1.7;
-  var width,mx,tilt,liftPct=2;
-  if(shouldersOk){
-    /* Pose shoulder joints sit inside the body; the coat (whose shoulder
-       span is ~84% of its width) must be wider than the joint distance
-       to cover the real shoulders and arms. */
-    width=clamp(d*1.58,faceW*3.1,faceW*4.8);
-    mx=(left.x+right.x)/2*0.6+nose.x*0.4;
-    tilt=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI;
-  }else{
-    /* Close-up: shoulders out of frame or unsure — fit from the face. */
-    width=faceW*4.0;
-    mx=nose.x;
-    tilt=Math.atan2(earR.y-earL.y,earR.x-earL.x)*180/Math.PI;
-  }
-  width=clamp(width,W*0.45,W*1.70);
-  var sh=width*suitAspect();
-  /* Collar peaks land beside the jaw and the tie knot at the base of
-     the neck when the suit top sits just below the mouth line. */
-  var top=mouthY+faceW*0.10;
-  if(shouldersOk){
-    var shMy=(left.y+right.y)/2;
-    top=clamp(top,shMy-faceW*1.35,shMy-faceW*0.55);
-    var liftPx=clamp((top+0.147*sh-(shMy-faceW*0.42))*1.25,0,sh*0.09);
-    liftPct=liftPx/sh*100;
-  }
-  return {
-    size:clamp(width/(W*0.98)*100,40,175),
-    x:clamp(mx/W*100,10,90),
-    y:clamp(top/H*100,8,80),
-    shoulder:100,
-    neck:clamp(3.23*faceW/width*100,62,115),
-    lift:clamp(liftPct,0,10),
-    rot:clamp(tilt*0.6,-6,6)
-  };
+  return window.FCP_DRESS.autofit(lm,pt,W,H,0.98,suitAspect(),1.95);
 };
 function suitAspect(){return suitImg?suitImg.height/suitImg.width:910/760;}
 
@@ -407,12 +248,12 @@ function faceDetectorFit(seq){
     var sc=Math.max(W/img.width,H/img.height);
     var faceW=Math.max(40,box.width*sc*0.85);
     var mouthY=(box.y+box.height*0.80)*sc;
-    var width=clamp(faceW*4.0,W*0.45,W*1.70);
+    var width=clamp(faceW*4.7,W*0.5,W*1.95);
     return {
-      size:clamp(width/(W*0.98)*100,40,175),
+      size:clamp(width/(W*0.98)*100,40,220),
       x:clamp(((box.x+box.width/2)*sc+(W-img.width*sc)/2)/W*100,10,90),
-      y:clamp((mouthY+faceW*0.10)/H*100,8,80),
-      shoulder:100,neck:clamp(3.23*faceW/width*100,62,115),lift:2,rot:0
+      y:clamp((mouthY+faceW*0.16)/H*100,8,80),
+      shoulder:100,neck:clamp(3.1*faceW/width*100,58,112),lift:4,rot:0
     };
   });
 }
@@ -421,7 +262,7 @@ function faceDetectorFit(seq){
    if auto fit cannot run (CDN slow/blocked) the coat still starts in
    a usable spot instead of wherever a previous photo left it. */
 function resetSuitDefaults(){
-  var d={size:100,y:41,x:50,shoulder:100,neck:100,lift:2,rot:0,light:100};
+  var d={size:115,y:50,x:50,shoulder:100,neck:100,lift:4,rot:0,light:100};
   Object.keys(d).forEach(function(k){$(k).value=d[k];});
 }
 
@@ -487,6 +328,10 @@ $('file').addEventListener('change',function(){
   i.onload=function(){
     if(seq!==photoSeq){URL.revokeObjectURL(u);return;}
     img=i;URL.revokeObjectURL(u);
+    personMask=null;
+    origCanvas=document.createElement('canvas');
+    origCanvas.width=i.width;origCanvas.height=i.height;
+    origCanvas.getContext('2d').drawImage(i,0,0);
     resetSuitDefaults();  /* usable default coat even if auto fit cannot load */
     draw();               /* photo first, immediately */
     requestAnimationFrame(function(){
@@ -494,6 +339,17 @@ $('file').addEventListener('change',function(){
       $('photoLoading').hidden=true;
       scrollPreviewIntoView();
       autoFit(seq);       /* fitting quietly after */
+      /* Silhouette mask so fabric can cover original clothes beside
+         the coat. Enhancement only: failure changes nothing visible
+         except that extra coverage, and no status text is shown. */
+      if(window.FCP&&FCP.removeBackground){
+        withTimeout(FCP.removeBackground(origCanvas,{token:seq,
+          isStale:function(t){return t!==photoSeq;}}),FIT_TIMEOUT_MS)
+        .then(function(res){
+          if(seq!==photoSeq||!res||res.status!=='ok')return;
+          personMask=res.canvas;draw();
+        }).catch(function(){});
+      }
     });
   };
   i.onerror=function(){
@@ -560,6 +416,6 @@ draw();
 </script>
 </main><footer><div class="wrap"><nav><a href="index.html">Home</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
 <p>Free CV Photo — your data stays on your device.</p></div></footer>
-<script src="common.js"></script><script src="lang.js"></script><script src="howto.js" defer></script>
+<script src="lang.js"></script><script src="howto.js" defer></script>
 <script src="pwa.js" defer></script>
 </body></html>

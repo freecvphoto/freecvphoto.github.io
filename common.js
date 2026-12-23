@@ -385,4 +385,115 @@
     FCP.initClock();
     FCP.initCounter();
   });
+
+  /* In-page confirm dialog. The browser's own confirm() shows the
+     site address (freecvphoto.github.io) above the message, which
+     looks like a warning; this shows only the message and buttons.
+     -> Promise<boolean> */
+  FCP.confirmModal = function (message, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var prevFocus = document.activeElement;
+      var overlay = FCP.el('div', 'fcp-modal-overlay');
+      overlay.setAttribute('style',
+        'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);' +
+        'display:flex;align-items:center;justify-content:center;padding:20px');
+      var box = FCP.el('div', 'fcp-modal');
+      box.setAttribute('role', 'alertdialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('style',
+        'background:#fff;color:#172033;border-radius:14px;max-width:420px;width:100%;' +
+        'padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35);font:inherit');
+      var text = FCP.el('p', null, message);
+      text.setAttribute('style', 'margin:0 0 18px;font-size:1.02rem;line-height:1.55');
+      var row = FCP.el('div');
+      row.setAttribute('style', 'display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap');
+      var cancelBtn = FCP.el('button', null, opts.cancelText || 'Cancel');
+      cancelBtn.type = 'button';
+      cancelBtn.setAttribute('style',
+        'border:1px solid #cbd5e1;background:#fff;color:#172033;border-radius:9px;' +
+        'padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;min-height:46px');
+      var okBtn = FCP.el('button', null, opts.okText || 'OK');
+      okBtn.type = 'button';
+      okBtn.setAttribute('style',
+        'border:0;background:' + (opts.danger === false ? '#0b6e4f' : '#b3261e') +
+        ';color:#fff;border-radius:9px;padding:11px 20px;font:inherit;' +
+        'font-weight:700;cursor:pointer;min-height:46px');
+      row.appendChild(cancelBtn); row.appendChild(okBtn);
+      box.appendChild(text); box.appendChild(row);
+      overlay.appendChild(box);
+      document.body.appendChild(overlay);
+      function done(v) {
+        document.removeEventListener('keydown', onKey, true);
+        overlay.remove();
+        if (prevFocus && prevFocus.focus) prevFocus.focus();
+        resolve(v);
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); done(false); }
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          (document.activeElement === okBtn ? cancelBtn : okBtn).focus();
+        }
+      }
+      document.addEventListener('keydown', onKey, true);
+      cancelBtn.addEventListener('click', function () { done(false); });
+      okBtn.addEventListener('click', function () { done(true); });
+      overlay.addEventListener('click', function (e) { if (e.target === overlay) done(false); });
+      cancelBtn.focus();
+    });
+  };
+
+  /* Multi-page PDF: one JPEG per A4 page. pages = [Uint8Array,...] */
+  FCP.makePdfFromJpegs = function (pages, widthMm, heightMm) {
+    var enc = new TextEncoder();
+    var parts = [], offsets = [], pos = 0;
+    function push(data) {
+      var b = typeof data === 'string' ? enc.encode(data) : data;
+      parts.push(b); pos += b.length;
+    }
+    function obj(n, body) { offsets[n] = pos; push(n + ' 0 obj\n'); push(body); push('\nendobj\n'); }
+    function jpegDims(bytes) {
+      var i = 2;
+      while (i + 9 < bytes.length) {
+        if (bytes[i] !== 0xFF) break;
+        var marker = bytes[i + 1];
+        var len = (bytes[i + 2] << 8) | bytes[i + 3];
+        if (marker >= 0xC0 && marker <= 0xCF && marker !== 0xC4 && marker !== 0xC8 && marker !== 0xCC) {
+          return { ph: (bytes[i + 5] << 8) | bytes[i + 6], pw: (bytes[i + 7] << 8) | bytes[i + 8] };
+        }
+        if (marker === 0xDA) break;
+        i += 2 + len;
+      }
+      throw new Error('Could not read JPEG dimensions for PDF.');
+    }
+    var wPt = (widthMm / 25.4 * 72).toFixed(2);
+    var hPt = (heightMm / 25.4 * 72).toFixed(2);
+    var kids = pages.map(function (_, i) { return (3 + i * 3) + ' 0 R'; }).join(' ');
+    push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + pages.length + ' >>');
+    pages.forEach(function (bytes, i) {
+      var pageObj = 3 + i * 3, imgObj = pageObj + 1, contentObj = pageObj + 2;
+      var dims = jpegDims(bytes);
+      obj(pageObj, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + wPt + ' ' + hPt +
+        '] /Resources << /XObject << /Im0 ' + imgObj + ' 0 R >> >> /Contents ' + contentObj + ' 0 R >>');
+      offsets[imgObj] = pos;
+      push(imgObj + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + dims.pw +
+        ' /Height ' + dims.ph + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 ' +
+        '/Filter /DCTDecode /Length ' + bytes.length + ' >>\nstream\n');
+      push(bytes);
+      push('\nendstream\nendobj\n');
+      var content = 'q ' + wPt + ' 0 0 ' + hPt + ' 0 0 cm /Im0 Do Q';
+      obj(contentObj, '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+    });
+    var total = 2 + pages.length * 3;
+    var xrefPos = pos;
+    var xref = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+    for (var n = 1; n <= total; n++) {
+      xref += String(offsets[n]).padStart(10, '0') + ' 00000 n \n';
+    }
+    push(xref + 'trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF');
+    return new Blob(parts, { type: 'application/pdf' });
+  };
 })();
