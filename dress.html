@@ -343,15 +343,25 @@ function scrollPreviewIntoView(){
   });
 }
 
+/* Hard cap on the whole CDN + model load. On a slow or blocked network
+   the photo must not sit under a "মেলানো হচ্ছে…" status: after ~12s we
+   give up on auto fit and hand over to the manual sliders, with the
+   photo and the default coat already on screen and usable. */
+var FIT_TIMEOUT_MS=12000;
+function withTimeout(p,ms){
+  return new Promise(function(resolve,reject){
+    var t=setTimeout(function(){reject(new Error('timeout'));},ms);
+    Promise.resolve(p).then(function(v){clearTimeout(t);resolve(v);},
+      function(e){clearTimeout(t);reject(e);});
+  });
+}
 function getLandmarker(){
   if(landmarkerPromise)return landmarkerPromise;
   var VERSION='0.10.14';
   var BUNDLE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VERSION+'/vision_bundle.mjs';
   var WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+VERSION+'/wasm';
   var MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
-  function timeout(p,ms){return Promise.race([p,new Promise(function(_,rej){
-    setTimeout(function(){rej(new Error('timeout'));},ms);})]);}
-  landmarkerPromise=timeout(import(/* @vite-ignore */ BUNDLE),45000)
+  var chain=withTimeout(import(/* @vite-ignore */ BUNDLE),FIT_TIMEOUT_MS)
     .then(function(vision){
       return vision.FilesetResolver.forVisionTasks(WASM).then(function(fileset){
         function create(delegate){
@@ -360,11 +370,20 @@ function getLandmarker(){
             runningMode:'IMAGE',numPoses:1
           });
         }
-        return timeout(create('CPU'),60000).catch(function(){
-          return timeout(create('GPU'),60000);});
+        return withTimeout(create('CPU'),FIT_TIMEOUT_MS).catch(function(){
+          return withTimeout(create('GPU'),FIT_TIMEOUT_MS);});
       });
-    }).catch(function(err){landmarkerPromise=null;throw err;});
-  return landmarkerPromise;
+    });
+  /* One deadline for bundle + WASM + model together, not per step.
+     On timeout/failure the cached promise is dropped so a later
+     "আবার অটো ফিট" tap retries the download from scratch; a load
+     that finishes late is discarded, never applied over the sliders. */
+  var p=withTimeout(chain,FIT_TIMEOUT_MS).catch(function(err){
+    if(landmarkerPromise===p)landmarkerPromise=null;
+    throw err;
+  });
+  landmarkerPromise=p;
+  return p;
 }
 
 function sampleLight(canvas,lm){
@@ -382,7 +401,7 @@ function sampleLight(canvas,lm){
 
 function faceDetectorFit(seq){
   if(!window.FaceDetector||!img)return Promise.reject(new Error('no FaceDetector'));
-  return new window.FaceDetector({maxDetectedFaces:1}).detect(img).then(function(faces){
+  return withTimeout(new window.FaceDetector({maxDetectedFaces:1}).detect(img),2500).then(function(faces){
     if(seq!==photoSeq||!faces||!faces.length)throw new Error('no face');
     var box=faces[0].boundingBox,W=900,H=1125;
     var sc=Math.max(W/img.width,H/img.height);
@@ -398,18 +417,38 @@ function faceDetectorFit(seq){
   });
 }
 
+/* Sane default coat placement, restored for every new photo so that
+   if auto fit cannot run (CDN slow/blocked) the coat still starts in
+   a usable spot instead of wherever a previous photo left it. */
+function resetSuitDefaults(){
+  var d={size:100,y:41,x:50,shoulder:100,neck:100,lift:2,rot:0,light:100};
+  Object.keys(d).forEach(function(k){$(k).value=d[k];});
+}
+
+var fitRun=0,fitPending=false;
+/* If the user starts adjusting by hand while auto fit is still
+   loading, their adjustment wins: cancel the pending fit and clear
+   the "মেলানো হচ্ছে…" status at once. */
+function cancelPendingFit(){
+  if(!fitPending)return;
+  fitPending=false;fitRun++;
+  $('fitStatus').textContent='স্লাইডার দিয়ে মাপ ঠিক করুন / Adjust with sliders';
+  showBadge('স্লাইডার দিয়ে মাপ ঠিক করুন');
+}
 function autoFit(seq){
   if(!img)return;
+  var run=++fitRun;fitPending=true;
+  function stale(){return seq!==photoSeq||run!==fitRun;}
   $('fitStatus').textContent='কোট-টাই মেলানো হচ্ছে…';
   showBadge('কোট-টাই মেলানো হচ্ছে…',true);
   getLandmarker().then(function(landmarker){
-    if(seq!==photoSeq)return null;
+    if(stale())return null;
     var scale=Math.min(1,1024/Math.max(img.width,img.height));
     var c=document.createElement('canvas');
     c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     var result=landmarker.detect(c);
-    if(seq!==photoSeq)return null;
+    if(stale())return null;
     var lm=result&&result.landmarks&&result.landmarks[0];
     /* Only the face is required; shoulders improve the fit when visible
        but a close-up without them still auto-fits from the face. */
@@ -419,10 +458,11 @@ function autoFit(seq){
     target.light=sampleLight(c,lm);
     return target;
   }).catch(function(){
-    if(seq!==photoSeq)return null;
+    if(stale())return null;
     return faceDetectorFit(seq).catch(function(){return null;});
   }).then(function(target){
-    if(seq!==photoSeq)return;
+    if(stale())return;
+    fitPending=false;
     if(target){
       animateTo(target);
       $('fitStatus').textContent='অটো ফিট হয়েছে ✓ / Auto fit done';
@@ -437,7 +477,7 @@ function autoFit(seq){
 
 $('file').addEventListener('change',function(){
   var f=$('file').files[0];if(!f)return;
-  var seq=++photoSeq;
+  var seq=++photoSeq;fitRun++;fitPending=false;
   document.body.classList.add('has-photo');
   $('photoLoading').hidden=false;
   showBadge('');
@@ -447,6 +487,7 @@ $('file').addEventListener('change',function(){
   i.onload=function(){
     if(seq!==photoSeq){URL.revokeObjectURL(u);return;}
     img=i;URL.revokeObjectURL(u);
+    resetSuitDefaults();  /* usable default coat even if auto fit cannot load */
     draw();               /* photo first, immediately */
     requestAnimationFrame(function(){
       if(seq!==photoSeq)return;
@@ -480,13 +521,13 @@ function pickRow(id,attr,set){
 pickRow('coats','data-coat',function(v){coatName=v;});
 pickRow('ties','data-tie',function(v){tieName=v;});
 ['size','y','x','shoulder','neck','lift','rot','light'].forEach(function(k){
-  $(k).addEventListener('input',function(){animToken++;scheduleDraw();});
+  $(k).addEventListener('input',function(){animToken++;cancelPendingFit();scheduleDraw();});
 });
 
 (function(){
   var c=$('cv'),drag=null;
   c.addEventListener('pointerdown',function(e){
-    animToken++;
+    animToken++;cancelPendingFit();
     drag={px:e.clientX,py:e.clientY,x:Number($('x').value),y:Number($('y').value)};
     c.setPointerCapture(e.pointerId);
   });

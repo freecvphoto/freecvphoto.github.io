@@ -103,8 +103,8 @@ body.has-photo #cv{max-height:44vh;width:auto;max-width:100%}
 <label>ছবির Zoom <span id="zoomVal">100%</span></label><input type="range" id="zoom" min="100" max="260" value="100">
 <label>ছবি ডান-বাম <span id="pxVal">0</span></label><input type="range" id="px" min="-100" max="100" value="0">
 <label>ছবি উপর-নিচ <span id="pyVal">0</span></label><input type="range" id="py" min="-100" max="100" value="0">
-<label>কোটের মাপ <span id="sizeVal">100%</span></label><input type="range" id="size" min="40" max="175" value="100">
-<label>কোট উপর-নিচ <span id="yVal">62%</span></label><input type="range" id="y" min="8" max="95" value="62">
+<label>কোটের মাপ <span id="sizeVal">70%</span></label><input type="range" id="size" min="40" max="175" value="70">
+<label>কোট উপর-নিচ <span id="yVal">46%</span></label><input type="range" id="y" min="8" max="95" value="46">
 <label>কোট ডান-বাম <span id="xVal">50%</span></label><input type="range" id="x" min="10" max="90" value="50">
 <label>কাঁধের প্রস্থ <span id="shVal">100%</span></label><input type="range" id="shoulder" min="80" max="125" value="100">
 <label>গলার প্রস্থ <span id="neckVal">100%</span></label><input type="range" id="neck" min="55" max="130" value="100">
@@ -347,20 +347,41 @@ window.FCP_PRO_AUTOFIT=function(lm,iw,ih,W,H,zoom,px,py){
     rot:clamp(tilt*0.6,-6,6)
   };
 };
+/* Hard cap on the whole CDN + model load (auto fit and background
+   removal alike). On a slow or blocked network the photo must not
+   sit under a "তৈরি হচ্ছে…" status: after ~12s we hand over to the
+   manual sliders, with the photo and the default coat already on
+   screen and usable. */
+var FIT_TIMEOUT_MS=12000;
+function withTimeout(p,ms){
+  return new Promise(function(resolve,reject){
+    var t=setTimeout(function(){reject(new Error('timeout'));},ms);
+    Promise.resolve(p).then(function(v){clearTimeout(t);resolve(v);},
+      function(e){clearTimeout(t);reject(e);});
+  });
+}
 function getLandmarker(){
   if(landmarkerPromise)return landmarkerPromise;
   var V='0.10.14';
   var BUNDLE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V+'/vision_bundle.mjs';
   var WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+V+'/wasm';
   var MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
-  function timeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]);}
-  landmarkerPromise=timeout(import(BUNDLE),45000).then(function(vision){
+  var chain=withTimeout(import(BUNDLE),FIT_TIMEOUT_MS).then(function(vision){
     return vision.FilesetResolver.forVisionTasks(WASM).then(function(fileset){
       function create(d){return vision.PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'IMAGE',numPoses:1});}
-      return timeout(create('CPU'),60000).catch(function(){return timeout(create('GPU'),60000);});
+      return withTimeout(create('CPU'),FIT_TIMEOUT_MS).catch(function(){return withTimeout(create('GPU'),FIT_TIMEOUT_MS);});
     });
-  }).catch(function(e){landmarkerPromise=null;throw e;});
-  return landmarkerPromise;
+  });
+  /* One deadline for bundle + WASM + model together, not per step.
+     On timeout/failure the cached promise is dropped so a later
+     retry downloads from scratch; a load that finishes late is
+     discarded, never applied over the sliders. */
+  var p=withTimeout(chain,FIT_TIMEOUT_MS).catch(function(e){
+    if(landmarkerPromise===p)landmarkerPromise=null;
+    throw e;
+  });
+  landmarkerPromise=p;
+  return p;
 }
 function animateTo(target){
   var keys=['size','x','y','shoulder','neck','lift','rot'],from={};
@@ -379,16 +400,18 @@ function applyCachedFit(){
     Number($('zoom').value)/100,Number($('px').value),Number($('py').value));
   ['size','x','y','shoulder','neck','lift','rot'].forEach(function(k){$(k).value=target[k];});
 }
-function autoFit(mySeq){
+function autoFit(mySeq,run){
   if(!imgForPose)return Promise.resolve(false);
   return getLandmarker().then(function(lmkr){
-    if(mySeq!==seq)return false;
+    /* run.done: this attempt already timed out and fell back to the
+       sliders — a model that loads late must not move the coat. */
+    if(mySeq!==seq||(run&&run.done))return false;
     var scale=Math.min(1,1024/Math.max(imgForPose.width,imgForPose.height));
     var c=document.createElement('canvas');
     c.width=Math.round(imgForPose.width*scale);c.height=Math.round(imgForPose.height*scale);
     c.getContext('2d').drawImage(imgForPose,0,0,c.width,c.height);
     var result=lmkr.detect(c);
-    if(mySeq!==seq)return false;
+    if(mySeq!==seq||(run&&run.done))return false;
     var lm=result&&result.landmarks&&result.landmarks[0];
     var ok=lm&&lm[0]&&lm[9]&&lm[10]&&((lm[7]&&lm[8])||(lm[2]&&lm[5]));
     if(!ok)throw new Error('no landmarks');
@@ -405,19 +428,27 @@ function oneClick(){
   setStatus('ছবি তৈরি হচ্ছে…');
   showBadge('ছবি তৈরি হচ্ছে…',true);
   $('retry').classList.add('hidden');
-  var bgDone=FCP.removeBackground(orig,{token:mySeq,isStale:function(t){return t!==seq;}})
+  /* Both model jobs share one ~12s budget. Whichever has not finished
+     by then is abandoned for this attempt: the original photo and the
+     default coat stay on screen, downloads stay enabled, and a late
+     result is ignored instead of yanking the sliders afterwards. */
+  var run={done:false};
+  var bgDone=withTimeout(FCP.removeBackground(orig,{token:mySeq,isStale:function(t){return t!==seq;}}),FIT_TIMEOUT_MS)
     .then(function(res){
-      if(mySeq!==seq)return 'stale';
+      if(mySeq!==seq||run.done)return 'stale';
       person=res.canvas;draw();
       return res.status;
     }).catch(function(){return 'failed';});
-  var fitDone=autoFit(mySeq);
+  var fitDone=withTimeout(autoFit(mySeq,run),FIT_TIMEOUT_MS)
+    .catch(function(){return false;});
   Promise.all([bgDone,fitDone]).then(function(r){
+    run.done=true;
     if(mySeq!==seq)return;
     draw();drawSheetPreview();
     if(r[0]==='ok'&&r[1]){setStatus('হয়ে গেছে ✓ ব্যাকগ্রাউন্ড, কোট-টাই আর পাসপোর্ট মাপ তৈরি। এখন ডাউনলোড করুন।');showBadge('হয়ে গেছে ✓');}
-    else if(r[0]==='ok'){setStatus('ব্যাকগ্রাউন্ড হয়ে গেছে ✓ কোট স্লাইডার দিয়ে একটু ঠিক করে নিন।','warn');showBadge('স্লাইডার দিয়ে মাপ ঠিক করুন');}
-    else{$('retry').classList.remove('hidden');setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো যায়নি, আসল ছবি দিয়েই ডাউনলোড করা যাবে।','warn');showBadge('ছবি যোগ হয়েছে ✓');}
+    else if(r[0]==='ok'){setStatus('ব্যাকগ্রাউন্ড হয়ে গেছে ✓ স্লাইডার দিয়ে মাপ ঠিক করুন।','warn');showBadge('স্লাইডার দিয়ে মাপ ঠিক করুন');}
+    else if(r[1]){$('retry').classList.remove('hidden');setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো যায়নি, আসল ছবি দিয়েই ডাউনলোড করা যাবে।','warn');showBadge('ছবি যোগ হয়েছে ✓');}
+    else{$('retry').classList.remove('hidden');setStatus('ছবি যোগ হয়েছে ✓ স্লাইডার দিয়ে মাপ ঠিক করুন।','warn');showBadge('স্লাইডার দিয়ে মাপ ঠিক করুন');}
   });
 }
 function process(file){
@@ -432,6 +463,11 @@ function process(file){
     if(mySeq!==seq)return;
     orig=loaded.canvas;person=loaded.canvas; /* photo first */
     imgForPose=loaded.canvas;
+    /* Sane default coat (not low, not huge) for every new photo, so
+       if the model cannot load the coat still starts usable instead
+       of wherever a previous photo left it. */
+    var d={zoom:100,px:0,py:0,size:70,y:46,x:50,shoulder:100,neck:100,lift:2,rot:0,light:100};
+    Object.keys(d).forEach(function(k){$(k).value=d[k];});
     $('oneclick').disabled=false;
     draw();
     requestAnimationFrame(function(){
