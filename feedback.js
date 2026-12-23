@@ -20,6 +20,9 @@
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       return Promise.reject(new Error('That email address does not look valid. / ইমেইল ঠিকানা সঠিক মনে হচ্ছে না।'));
     }
+    if (FORM_ACTION.indexOf('REPLACE_WITH_FORM_ID') !== -1) {
+      return Promise.reject(new Error('মন্তব্য পাঠানো এখনো চালু হয়নি। শীঘ্রই চালু হবে। / Comments are not active yet.'));
+    }
     var now = Date.now();
     if (now - lastSentAt < COOLDOWN_MS) {
       var secs = Math.ceil((COOLDOWN_MS - (now - lastSentAt)) / 1000);
@@ -102,5 +105,14 @@
     document.querySelectorAll('[data-feedback-open]').forEach(function (btn) {
       btn.addEventListener('click', openBanner);
     });
+    /* Footer link on every page that loads feedback.js */
+    var footNav = document.querySelector('footer nav');
+    if (footNav && !footNav.querySelector('[data-feedback-open]')) {
+      var a = document.createElement('a');
+      a.href = '#'; a.textContent = '💬 সমস্যা জানান';
+      a.setAttribute('data-feedback-open', '');
+      a.addEventListener('click', function (e) { e.preventDefault(); openBanner(); });
+      footNav.appendChild(a);
+    }
   });
 })();

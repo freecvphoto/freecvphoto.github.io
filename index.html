@@ -90,6 +90,13 @@
 </nav>
 <p class="status hidden" id="no-results">কোনো টুল মিলল না। অন্য শব্দ লিখে খুঁজুন।</p>
 </section>
+<section class="card" id="comment-box" style="margin-top:18px">
+<h2 style="margin-top:0">💬 সমস্যা / মন্তব্য জানান</h2>
+<label>নাম (না দিলেও চলবে)</label><input type="text" id="cmt-name" maxlength="60" autocomplete="name">
+<label>আপনার সমস্যা বা মন্তব্য</label><textarea id="cmt-text" maxlength="2000" rows="3"></textarea>
+<p><button type="button" class="btn btn-primary" id="cmt-send">পাঠান</button></p>
+<p class="status" id="cmt-status" aria-live="polite"></p>
+</section>
 </main>
 
 <footer class="home-footer"><div class="wrap">
@@ -121,6 +128,18 @@
     status.textContent = q.length ? visible + 'টি টুল পাওয়া গেছে' : '';
   });
 })();
+</script>
+<script>
+document.getElementById('cmt-send').addEventListener('click',function(){
+  var btn=this,st=document.getElementById('cmt-status');
+  var name=document.getElementById('cmt-name').value.trim();
+  var text=document.getElementById('cmt-text').value.trim();
+  if(!text){st.textContent='আগে সমস্যা বা মন্তব্য লিখুন।';return;}
+  btn.disabled=true;st.textContent='পাঠানো হচ্ছে…';
+  FCP.sendFeedback((name?'নাম: '+name+'\n':'')+text,'').then(function(m){
+    st.textContent=m;document.getElementById('cmt-text').value='';
+  }).catch(function(e){st.textContent=e.message;}).then(function(){btn.disabled=false;});
+});
 </script>
 <script src="pwa.js" defer></script>
 </body>
