@@ -12,6 +12,21 @@
 .suit-row button{border:2px solid var(--border);background:var(--card,#fff);color:inherit;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
 .suit-row button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
+.preview{position:sticky;top:84px;align-self:start;scroll-margin-top:84px}
+.preview-stage{position:relative;line-height:0}
+.preview-stage canvas{display:block;margin:0 auto}
+.photo-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(238,242,247,.94);border-radius:8px;z-index:3;font-weight:700;font-size:1.05rem;line-height:1.4;text-align:center;padding:16px;color:#1f2937}
+.photo-loading[hidden],.fit-badge[hidden]{display:none!important}
+.spinner{width:42px;height:42px;border-radius:50%;border:5px solid #cbd5e1;border-top-color:var(--accent,#0b6e4f);animation:fcp-spin .8s linear infinite}
+@keyframes fcp-spin{to{transform:rotate(360deg)}}
+.fit-badge{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;background:rgba(15,23,42,.88);color:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.92rem;line-height:1.35;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+input[type=range]{min-height:36px}
+@media(max-width:760px){
+body.has-photo .site-header{position:static}
+.preview{top:8px;z-index:20;padding:10px;scroll-margin-top:10px}
+body.has-photo .preview{order:-1}
+body.has-photo #cv{max-height:46vh;width:auto;max-width:100%}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -26,7 +41,7 @@
 <main class="wrap" style="padding-bottom:40px">
 
 <h1>Formal Dress Photo <span class="bn">/ কোট-টাই ছবি</span></h1>
-<p>Upload a clear front-facing photo. The coat and tie fit automatically to your neck and shoulders — choose your coat and tie colours, then fine-tune below if needed. <span class="bn">সামনের স্পষ্ট ছবি দিন। কোট-টাই গলা ও কাঁধ মেপে নিজে নিজে fit হবে—পছন্দের coat ও tie বেছে নিন।</span></p>
+<p><span class="bn">সামনের স্পষ্ট ছবি দিন—কোট-টাই গলা ও কাঁধ মেপে নিজে নিজে fit হবে।</span></p>
 <div class="grid"><div class="card">
 <label>Photo / ছবি</label><input type="file" id="file" accept="image/*">
 <label>Coat / কোট</label>
@@ -54,20 +69,25 @@
 <label>Up / Down / উপর-নিচ <span id="yVal">41%</span></label><input type="range" id="y" min="8" max="80" value="41">
 <label>Left / Right / ডান-বাম <span id="xVal">50%</span></label><input type="range" id="x" min="10" max="90" value="50">
 <label>Shoulder width / কাঁধের প্রস্থ <span id="shVal">100%</span></label><input type="range" id="shoulder" min="80" max="125" value="100">
-<label>Neck width / গলার প্রস্থ <span id="neckVal">100%</span></label><input type="range" id="neck" min="75" max="130" value="100">
+<label>Neck width / গলার প্রস্থ <span id="neckVal">100%</span></label><input type="range" id="neck" min="55" max="130" value="100">
+<label>Shoulder lift / কাঁধ তোলা <span id="liftVal">2%</span></label><input type="range" id="lift" min="0" max="10" step="0.5" value="2">
 <label>Tilt / হেলানো <span id="rotVal">0°</span></label><input type="range" id="rot" min="-12" max="12" step="0.5" value="0">
 <label>Light match / আলো মেলানো <span id="lightVal">100%</span></label><input type="range" id="light" min="70" max="130" value="100">
 <p><button class="btn btn-primary" id="dl" type="button">Download photo / ছবি ডাউনলোড</button>
 <button class="btn" id="dlp" type="button">Passport size / পাসপোর্ট সাইজ</button></p>
 <p class="hint">সবচেয়ে ভালো ফল: সামনের ছবি, সোজা কাঁধ।</p>
-</div><div class="preview"><canvas id="cv" width="900" height="1125"></canvas></div></div>
+</div><div class="preview" id="previewBox"><div class="preview-stage">
+<canvas id="cv" width="900" height="1125" aria-label="কোট-টাই ছবির প্রিভিউ"></canvas>
+<div class="photo-loading" id="photoLoading" hidden role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>ছবি আসছে…</span></div>
+<div class="fit-badge" id="fitBadge" hidden role="status" aria-live="polite"></div>
+</div></div></div>
 <script src="dress-suits.js"></script>
 <script>
 "use strict";
 var $=function(i){return document.getElementById(i);};
 var img=null, suitImg=null, baseSuit=null;
 var coatName='navy', tieName='maroon';
-var suitCache={}, photoSeq=0, landmarkerPromise=null;
+var suitCache={}, photoSeq=0, landmarkerPromise=null, animToken=0, badgeTimer=null;
 
 var COATS={
   navy:{h:222,s:0.52}, black:{h:222,s:0.06,l:0.55},
@@ -145,44 +165,67 @@ function makeVariant(){
 
 function loadBaseSuit(){
   var i=new Image();
-  i.onload=function(){baseSuit=i;makeVariant();};
+  i.onload=function(){
+    /* Feather the cut-out edge so the coat sits on the photo instead of
+       looking like a sticker with a hard outline. */
+    try{
+      var c=document.createElement('canvas');c.width=i.width;c.height=i.height;
+      var ctx=c.getContext('2d');ctx.drawImage(i,0,0);
+      ctx.globalCompositeOperation='destination-in';
+      ctx.filter='blur(2px)';ctx.drawImage(i,0,0);
+      baseSuit=c;
+    }catch(e){baseSuit=i;}
+    makeVariant();
+  };
   i.src=window.FCP_SUITS.navy;
 }
 
-/* Draw the suit with a gentle horizontal warp: the neck/collar area
-   follows the neck slider, the body follows the shoulder slider. */
+/* Draw the suit fitted to the body:
+   - horizontal strip warp: collar follows the neck slider, body follows
+     the shoulder slider;
+   - shoulder lift: the outer columns rise a little so the coat shoulder
+     line follows the person's own shoulder slope and covers the clothes
+     underneath instead of leaving them peeking out above the coat. */
+var suitOff=null;
 function drawSuit(ctx,W,H){
   if(!suitImg)return;
   var size=Number($('size').value)/100;
   var cx=W*Number($('x').value)/100;
   var top=H*Number($('y').value)/100;
-  var sw=W*0.98*size;
-  var sh=sw*suitImg.height/suitImg.width;
+  var sw=Math.max(40,Math.round(W*0.98*size));
+  var sh=Math.max(40,Math.round(sw*suitImg.height/suitImg.width));
   var neckF=Number($('neck').value)/100;
   var shF=Number($('shoulder').value)/100;
+  var lift=Number($('lift').value)/100*sh;
   var light=Number($('light').value);
   var rot=Number($('rot').value)*Math.PI/180;
+  if(!suitOff)suitOff=document.createElement('canvas');
+  if(suitOff.width!==sw||suitOff.height!==sh){suitOff.width=sw;suitOff.height=sh;}
+  var octx=suitOff.getContext('2d');
+  octx.clearRect(0,0,sw,sh);
+  octx.filter='brightness('+light+'%) contrast(102%) saturate(98%)';
+  var strips=64,srcH=suitImg.height/strips;
+  for(var s2=0;s2<strips;s2++){
+    var t=s2/(strips-1),ease=Math.min(1,t*2.6);
+    var f=neckF+(shF-neckF)*ease;
+    var dw=sw*f,dy=sh*s2/strips,dh=sh/strips+1.5;
+    octx.drawImage(suitImg,0,srcH*s2,suitImg.width,srcH,(sw-dw)/2,dy,dw,dh);
+  }
+  octx.filter='none';
   ctx.save();
   ctx.translate(cx,top+sh*0.18);ctx.rotate(rot);
   ctx.translate(-cx,-(top+sh*0.18));
   ctx.save();
-  ctx.globalAlpha=0.28;ctx.filter='blur(10px) brightness(0)';
-  ctx.drawImage(suitImg,cx-sw/2,top+12,sw,sh);
+  ctx.globalAlpha=0.16;ctx.filter='blur(7px) brightness(0)';
+  ctx.drawImage(suitOff,cx-sw/2,top+9,sw,sh);
   ctx.restore();
-  var grad=ctx.createRadialGradient(cx,top+sh*0.10,10,cx,top+sh*0.10,sw*0.30);
-  grad.addColorStop(0,'rgba(0,0,0,0.30)');
-  grad.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=grad;
-  ctx.fillRect(cx-sw*0.32,top-sh*0.04,sw*0.64,sh*0.30);
-  ctx.filter='brightness('+light+'%) contrast(102%) saturate(98%) blur(0.4px)';
-  var strips=90,srcH=suitImg.height/strips;
-  for(var s=0;s<strips;s++){
-    var t=s/(strips-1),ease=Math.min(1,t*2.6);
-    var f=neckF+(shF-neckF)*ease;
-    var dw=sw*f,dy=top+sh*s/strips,dh=sh/strips+1.5;
-    ctx.drawImage(suitImg,0,srcH*s,suitImg.width,srcH,cx-dw/2,dy,dw,dh);
+  var cols=120,colW=sw/cols;
+  for(var i2=0;i2<cols;i2++){
+    var u=Math.abs((i2+0.5)/cols*2-1);
+    var lx=Math.max(0,Math.min(1,(u-0.25)/0.6));
+    var shift=-lift*lx*lx*(3-2*lx);
+    ctx.drawImage(suitOff,i2*colW,0,colW+1,sh,cx-sw/2+i2*colW,top+shift,colW+1,sh);
   }
-  ctx.filter='none';
   ctx.restore();
 }
 
@@ -206,7 +249,11 @@ function draw(){
   $('neckVal').textContent=Math.round($('neck').value)+'%';
   $('rotVal').textContent=(Math.round($('rot').value*10)/10)+'°';
   $('lightVal').textContent=Math.round($('light').value)+'%';
+  $('liftVal').textContent=(Math.round($('lift').value*10)/10)+'%';
 }
+var drawQueued=false;
+function scheduleDraw(){if(drawQueued)return;drawQueued=true;
+  requestAnimationFrame(function(){drawQueued=false;draw();});}
 
 /* ---- Automatic fitting (on-device landmark detection) ----
    Photo is shown immediately with a sensible default; fitting then
@@ -217,41 +264,83 @@ function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
 /* Pure geometry: landmarks (normalised image coords) -> slider values.
    Exported for testing. */
 window.FCP_AUTOFIT=function(lm,iw,ih,W,H){
-  function pt(i){
-    var sc=Math.max(W/iw,H/ih);
-    return {x:lm[i].x*iw*sc+(W-iw*sc)/2,y:lm[i].y*ih*sc};
-  }
-  var nose=pt(0),earL=pt(7),earR=pt(8),shL=pt(11),shR=pt(12);
+  var sc=Math.max(W/iw,H/ih);
+  function pt(i){return {x:lm[i].x*iw*sc+(W-iw*sc)/2,y:lm[i].y*ih*sc,
+    v:(lm[i].visibility===undefined?1:lm[i].visibility)};}
+  var nose=pt(0),eyeL=pt(2),eyeR=pt(5),earL=pt(7),earR=pt(8),
+      mouthL=pt(9),mouthR=pt(10),shL=pt(11),shR=pt(12);
+  function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+  var faceW=dist(earL,earR);
+  if(!(faceW>24))faceW=dist(eyeL,eyeR)*1.8;
+  if(!(faceW>24))faceW=Math.max(40,dist(mouthL,mouthR)*2.4);
+  var mouthY=(mouthL.y+mouthR.y)/2;
   var left=shL.x<shR.x?shL:shR,right=shL.x<shR.x?shR:shL;
-  var d=Math.hypot(right.x-left.x,right.y-left.y);
-  var faceW=Math.max(40,Math.hypot(earR.x-earL.x,earR.y-earL.y));
-  var mx=(left.x+right.x)/2,my=(left.y+right.y)/2;
-  var width=clamp(Math.max(faceW*2.65,Math.min(d*2.15,faceW*2.9)),W*0.45,W*1.65);
-  /* collar peaks sit just under the chin, at the base of the neck */
-  var top=nose.y+faceW*0.24;
-  var tilt=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI;
+  var d=dist(left,right);
+  var shouldersOk=left.v>0.35&&right.v>0.35&&d>faceW*1.2&&d<W*1.7;
+  var width,mx,tilt,liftPct=2;
+  if(shouldersOk){
+    /* Pose shoulder joints sit inside the body; the coat (whose shoulder
+       span is ~84% of its width) must be wider than the joint distance
+       to cover the real shoulders and arms. */
+    width=clamp(d*1.58,faceW*3.1,faceW*4.8);
+    mx=(left.x+right.x)/2*0.6+nose.x*0.4;
+    tilt=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI;
+  }else{
+    /* Close-up: shoulders out of frame or unsure — fit from the face. */
+    width=faceW*4.0;
+    mx=nose.x;
+    tilt=Math.atan2(earR.y-earL.y,earR.x-earL.x)*180/Math.PI;
+  }
+  width=clamp(width,W*0.45,W*1.70);
+  var sh=width*suitAspect();
+  /* Collar peaks land beside the jaw and the tie knot at the base of
+     the neck when the suit top sits just below the mouth line. */
+  var top=mouthY+faceW*0.10;
+  if(shouldersOk){
+    var shMy=(left.y+right.y)/2;
+    top=clamp(top,shMy-faceW*1.35,shMy-faceW*0.55);
+    var liftPx=clamp((top+0.147*sh-(shMy-faceW*0.42))*1.25,0,sh*0.09);
+    liftPct=liftPx/sh*100;
+  }
   return {
     size:clamp(width/(W*0.98)*100,40,175),
     x:clamp(mx/W*100,10,90),
     y:clamp(top/H*100,8,80),
     shoulder:100,
-    neck:clamp(faceW*0.84/(0.30*width)*100,75,130),
-    rot:clamp(tilt,-12,12)
+    neck:clamp(3.23*faceW/width*100,62,115),
+    lift:clamp(liftPct,0,10),
+    rot:clamp(tilt*0.6,-6,6)
   };
 };
+function suitAspect(){return suitImg?suitImg.height/suitImg.width:910/760;}
 
 function animateTo(target){
-  var keys=['size','x','y','shoulder','neck','rot'];
+  var keys=['size','x','y','shoulder','neck','lift','rot'];
+  if(target.light!==undefined)keys.push('light');
   var from={};keys.forEach(function(k){from[k]=Number($(k).value);});
-  var t0=null;
+  var token=++animToken,t0=null;
   function step(ts){
+    if(token!==animToken)return;
     if(!t0)t0=ts;
-    var t=Math.min(1,(ts-t0)/650),e=1-Math.pow(1-t,3);
+    var t=Math.min(1,(ts-t0)/550),e=1-Math.pow(1-t,3);
     keys.forEach(function(k){$(k).value=from[k]+(target[k]-from[k])*e;});
     draw();
     if(t<1)requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
+}
+
+function showBadge(text,sticky){
+  var b=$('fitBadge');
+  if(badgeTimer){clearTimeout(badgeTimer);badgeTimer=null;}
+  if(!text){b.hidden=true;return;}
+  b.textContent=text;b.hidden=false;
+  if(!sticky)badgeTimer=setTimeout(function(){b.hidden=true;},2600);
+}
+function scrollPreviewIntoView(){
+  requestAnimationFrame(function(){
+    $('previewBox').scrollIntoView({behavior:'smooth',block:'start'});
+  });
 }
 
 function getLandmarker(){
@@ -278,39 +367,101 @@ function getLandmarker(){
   return landmarkerPromise;
 }
 
+function sampleLight(canvas,lm){
+  try{
+    var cx=lm[0].x*canvas.width,cy=lm[0].y*canvas.height;
+    var r=Math.max(8,canvas.width*0.05);
+    var x0=Math.max(0,Math.round(cx-r)),y0=Math.max(0,Math.round(cy-r));
+    var w=Math.min(canvas.width-x0,Math.round(r*2)),h=Math.min(canvas.height-y0,Math.round(r*2));
+    var data=canvas.getContext('2d').getImageData(x0,y0,w,h).data,sum=0,n=0;
+    for(var i=0;i<data.length;i+=16){sum+=0.299*data[i]+0.587*data[i+1]+0.114*data[i+2];n++;}
+    if(!n)return undefined;
+    return clamp(96+(sum/n-145)*0.10,88,110);
+  }catch(e){return undefined;}
+}
+
+function faceDetectorFit(seq){
+  if(!window.FaceDetector||!img)return Promise.reject(new Error('no FaceDetector'));
+  return new window.FaceDetector({maxDetectedFaces:1}).detect(img).then(function(faces){
+    if(seq!==photoSeq||!faces||!faces.length)throw new Error('no face');
+    var box=faces[0].boundingBox,W=900,H=1125;
+    var sc=Math.max(W/img.width,H/img.height);
+    var faceW=Math.max(40,box.width*sc*0.85);
+    var mouthY=(box.y+box.height*0.80)*sc;
+    var width=clamp(faceW*4.0,W*0.45,W*1.70);
+    return {
+      size:clamp(width/(W*0.98)*100,40,175),
+      x:clamp(((box.x+box.width/2)*sc+(W-img.width*sc)/2)/W*100,10,90),
+      y:clamp((mouthY+faceW*0.10)/H*100,8,80),
+      shoulder:100,neck:clamp(3.23*faceW/width*100,62,115),lift:2,rot:0
+    };
+  });
+}
+
 function autoFit(seq){
   if(!img)return;
-  $('fitStatus').textContent='ছবি তৈরি হচ্ছে…';
+  $('fitStatus').textContent='কোট-টাই মেলানো হচ্ছে…';
+  showBadge('কোট-টাই মেলানো হচ্ছে…',true);
   getLandmarker().then(function(landmarker){
-    if(seq!==photoSeq)return;
+    if(seq!==photoSeq)return null;
     var scale=Math.min(1,1024/Math.max(img.width,img.height));
     var c=document.createElement('canvas');
     c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     var result=landmarker.detect(c);
-    if(seq!==photoSeq)return;
+    if(seq!==photoSeq)return null;
     var lm=result&&result.landmarks&&result.landmarks[0];
-    var ok=lm&&lm[11]&&lm[12]&&lm[0]&&
-      (lm[11].visibility===undefined||lm[11].visibility>0.4)&&
-      (lm[12].visibility===undefined||lm[12].visibility>0.4);
+    /* Only the face is required; shoulders improve the fit when visible
+       but a close-up without them still auto-fits from the face. */
+    var ok=lm&&lm[0]&&lm[9]&&lm[10]&&((lm[7]&&lm[8])||(lm[2]&&lm[5]));
     if(!ok)throw new Error('no landmarks');
     var target=window.FCP_AUTOFIT(lm,img.width,img.height,900,1125);
-    animateTo(target);
-    $('fitStatus').textContent='অটো ফিট হয়েছে ✓ / Auto fit done';
+    target.light=sampleLight(c,lm);
+    return target;
   }).catch(function(){
+    if(seq!==photoSeq)return null;
+    return faceDetectorFit(seq).catch(function(){return null;});
+  }).then(function(target){
     if(seq!==photoSeq)return;
-    $('fitStatus').textContent='স্লাইডার দিয়ে মাপ ঠিক করুন / Adjust with sliders';
+    if(target){
+      animateTo(target);
+      $('fitStatus').textContent='অটো ফিট হয়েছে ✓ / Auto fit done';
+      showBadge('কোট-টাই ফিট হয়েছে ✓');
+    }else{
+      /* Photo stays fully usable with the manual sliders. */
+      $('fitStatus').textContent='স্লাইডার দিয়ে মাপ ঠিক করুন / Adjust with sliders';
+      showBadge('স্লাইডার দিয়ে মাপ ঠিক করুন');
+    }
   });
 }
 
 $('file').addEventListener('change',function(){
   var f=$('file').files[0];if(!f)return;
   var seq=++photoSeq;
+  document.body.classList.add('has-photo');
+  $('photoLoading').hidden=false;
+  showBadge('');
+  $('fitStatus').textContent='';
+  scrollPreviewIntoView();
   var u=URL.createObjectURL(f),i=new Image();
   i.onload=function(){
+    if(seq!==photoSeq){URL.revokeObjectURL(u);return;}
     img=i;URL.revokeObjectURL(u);
     draw();               /* photo first, immediately */
-    autoFit(seq);         /* fitting quietly after */
+    requestAnimationFrame(function(){
+      if(seq!==photoSeq)return;
+      $('photoLoading').hidden=true;
+      scrollPreviewIntoView();
+      autoFit(seq);       /* fitting quietly after */
+    });
+  };
+  i.onerror=function(){
+    URL.revokeObjectURL(u);
+    if(seq!==photoSeq)return;
+    $('photoLoading').hidden=true;
+    if(!img)document.body.classList.remove('has-photo');
+    $('fitStatus').textContent='ছবিটি পড়া যায়নি। অন্য ছবি দিন।';
+    showBadge('ছবিটি পড়া যায়নি। অন্য ছবি দিন।');
   };
   i.src=u;
   $('file').value='';
@@ -328,13 +479,14 @@ function pickRow(id,attr,set){
 }
 pickRow('coats','data-coat',function(v){coatName=v;});
 pickRow('ties','data-tie',function(v){tieName=v;});
-['size','y','x','shoulder','neck','rot','light'].forEach(function(k){
-  $(k).addEventListener('input',draw);
+['size','y','x','shoulder','neck','lift','rot','light'].forEach(function(k){
+  $(k).addEventListener('input',function(){animToken++;scheduleDraw();});
 });
 
 (function(){
   var c=$('cv'),drag=null;
   c.addEventListener('pointerdown',function(e){
+    animToken++;
     drag={px:e.clientX,py:e.clientY,x:Number($('x').value),y:Number($('y').value)};
     c.setPointerCapture(e.pointerId);
   });
@@ -343,7 +495,7 @@ pickRow('ties','data-tie',function(v){tieName=v;});
     var r=c.getBoundingClientRect();
     $('x').value=clamp(drag.x+(e.clientX-drag.px)/r.width*100,10,90);
     $('y').value=clamp(drag.y+(e.clientY-drag.py)/r.height*100,8,80);
-    draw();
+    scheduleDraw();
   });
   ['pointerup','pointercancel'].forEach(function(ev){
     c.addEventListener(ev,function(){drag=null;});

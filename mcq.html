@@ -83,10 +83,12 @@
 <label for="cat">বিষয়ভিত্তিক অনুশীলন</label>
 <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
 <select id="cat" style="max-width:260px"></select>
-<button type="button" class="btn" id="start-cat">শুরু করুন</button>
+<button type="button" class="btn btn-primary" id="start-cat">▶️ শুরু করুন</button>
 </p>
 <p class="hint" id="best"></p>
 <p class="hint">প্রশ্ন ব্যাংকে হাজার হাজার প্রশ্ন আছে।</p>
+<p class="status hidden" id="bank-status" role="status"></p>
+<p class="hidden" id="bank-retry-wrap"><button type="button" class="btn btn-primary" id="bank-retry">🔄 আবার চেষ্টা করুন</button></p>
 </section>
 
 <section class="card hidden" id="quiz" aria-live="polite">
@@ -125,20 +127,60 @@
 (function(){
 'use strict';
 var $=function(i){return document.getElementById(i);};
-var BANK=null;
-var PARTS=['mcq-data.js','mcq-part-bangla-english.js','mcq-part-gk.js','mcq-part-science-ict.js','mcq-part-math.js','mcq-prev1.js','mcq-prev2.js'];
+var BANK=null,bankLoading=false,bankWaiters=[];
+var PARTS=[['mcq-data.js','FCP_MCQ'],['mcq-part-bangla-english.js','FCP_MCQ_PART1'],['mcq-part-gk.js','FCP_MCQ_PART2'],['mcq-part-science-ict.js','FCP_MCQ_PART3'],['mcq-part-math.js','FCP_MCQ_PART4'],['mcq-prev1.js','FCP_MCQ_PREV1'],['mcq-prev2.js','FCP_MCQ_PREV2']];
+var START_BTNS=['start-daily','start-model','start-prev','start-cat','start-level','start-placement'];
+function bankStatus(msg,isErr){
+  var el=$('bank-status');if(!el)return;
+  el.textContent=msg||'';el.className='status'+(msg?'':' hidden')+(isErr?' warn':'');
+  $('bank-retry-wrap').classList.toggle('hidden',!isErr);
+}
+function setStartEnabled(on){
+  START_BTNS.forEach(function(id){var b=$(id);if(b)b.disabled=!on;});
+}
+function loadPart(src,globalName,attempt,done){
+  if(window[globalName]&&window[globalName].length){done(true);return;}
+  var sc=document.createElement('script');
+  var finished=false;
+  var timer=setTimeout(function(){finish(false);},20000);
+  function finish(ok){
+    if(finished)return;finished=true;clearTimeout(timer);
+    if(sc.parentNode)sc.parentNode.removeChild(sc);
+    // A stale service worker / error page can return HTML for a .js URL:
+    // onload fires but the data global never appears. Treat that as failure.
+    if(ok&&!(window[globalName]&&window[globalName].length))ok=false;
+    if(!ok&&attempt<2){loadPart(src,globalName,attempt+1,done);return;}
+    done(ok);
+  }
+  sc.onload=function(){finish(true);};
+  sc.onerror=function(){finish(false);};
+  sc.src=src+'?v=20261223'+(attempt>1?'-r'+attempt:'');
+  document.head.appendChild(sc);
+}
 function loadBank(cb){
-  if(BANK){cb();return;}
-  var done=0;
-  PARTS.forEach(function(src){
-    var sc=document.createElement('script');sc.src=src;
-    sc.onload=sc.onerror=function(){
+  if(BANK&&BANK.length){if(cb)cb(true);return;}
+  if(cb)bankWaiters.push(cb);
+  if(bankLoading)return;
+  bankLoading=true;setStartEnabled(false);
+  bankStatus('⏳ প্রশ্ন লোড হচ্ছে… একটু অপেক্ষা করুন।');
+  var done=0,failed=0;
+  PARTS.forEach(function(part){
+    loadPart(part[0],part[1],1,function(ok){
+      if(!ok)failed++;
       if(++done===PARTS.length){
         BANK=[].concat(window.FCP_MCQ||[],window.FCP_MCQ_PART1||[],window.FCP_MCQ_PART2||[],window.FCP_MCQ_PART3||[],window.FCP_MCQ_PART4||[],window.FCP_MCQ_PREV1||[],window.FCP_MCQ_PREV2||[]);
-        cb();
+        bankLoading=false;setStartEnabled(true);
+        var waiters=bankWaiters;bankWaiters=[];
+        if(BANK.length){
+          bankStatus('');
+          waiters.forEach(function(fn){fn(true);});
+        }else{
+          BANK=null;
+          bankStatus('⚠️ প্রশ্ন লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',true);
+          waiters.forEach(function(fn){fn(false);});
+        }
       }
-    };
-    document.head.appendChild(sc);
+    });
   });
 }
 var BN=['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
@@ -206,6 +248,8 @@ function renderLevels(){
 }
 renderLevels();
 showBest();
+$('bank-retry').addEventListener('click',function(){loadBank();});
+if(window.requestIdleCallback)requestIdleCallback(function(){loadBank();},{timeout:1500});else setTimeout(loadBank,300);
 
 var state=null,timerId=null;
 function seededPick(n,seed){
@@ -220,6 +264,8 @@ function todaySeed(){
   return Number(p.year||2026)*10000+Number(p.month||1)*100+Number(p.day||1);
 }
 function start(questions,mode,seconds){
+  if(!questions||!questions.length){bankStatus('⚠️ এই বিভাগে প্রশ্ন পাওয়া যায়নি। অন্য বিষয় বা পদ বেছে নিন।',true);$('menu').classList.remove('hidden');window.scrollTo(0,0);return;}
+  bankStatus('');
   state={qs:questions,mode:mode,i:0,score:0,answered:[],left:seconds||0,locked:false};
   $('menu').classList.add('hidden');$('result').classList.add('hidden');$('quiz').classList.remove('hidden');
   $('timer').classList.toggle('hidden',!(mode==='model'||mode==='placement'||mode.indexOf('level')===0));

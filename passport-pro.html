@@ -17,6 +17,26 @@
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
 .step{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .step span{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-weight:700;background:var(--card,#fff)}
+.passport-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"controls preview" "controls sheet";align-items:start}
+.controls{grid-area:controls}
+.preview{grid-area:preview;position:sticky;top:84px;align-self:start;scroll-margin-top:84px}
+.sheet-card{grid-area:sheet;text-align:center}
+.sheet-card canvas{max-width:100%;height:auto}
+.preview-stage{position:relative;line-height:0}
+.preview-stage canvas{display:block;margin:0 auto}
+.photo-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(238,242,247,.94);border-radius:8px;z-index:3;font-weight:700;font-size:1.05rem;line-height:1.4;text-align:center;padding:16px;color:#1f2937}
+.photo-loading[hidden],.fit-badge[hidden]{display:none!important}
+.spinner{width:42px;height:42px;border-radius:50%;border:5px solid #cbd5e1;border-top-color:var(--accent,#0b6e4f);animation:fcp-spin .8s linear infinite}
+@keyframes fcp-spin{to{transform:rotate(360deg)}}
+.fit-badge{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;background:rgba(15,23,42,.88);color:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.92rem;line-height:1.35;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+input[type=range]{min-height:36px}
+@media(max-width:760px){
+.passport-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"controls" "preview" "sheet"}
+body.has-photo .passport-grid{grid-template-areas:"preview" "controls" "sheet"}
+body.has-photo .site-header{position:static}
+.preview{top:8px;z-index:20;padding:10px;scroll-margin-top:10px}
+body.has-photo #cv{max-height:44vh;width:auto;max-width:100%}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -39,7 +59,7 @@
 <span>১. ছবি দিন</span><span>২. রঙ ও কোট-টাই বাছুন</span><span>৩. ডাউনলোড করুন</span>
 </div>
 
-<div class="grid"><div class="card">
+<div class="grid passport-grid"><div class="card controls">
 <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="ছবি বেছে নিন, অথবা এখানে ছাড়ুন বা পেস্ট করুন">
 <p><strong>📷 ছবি এখানে ছাড়ুন, পেস্ট করুন, অথবা ক্লিক করে বেছে নিন</strong></p>
 <p>JPG, PNG বা WebP · সর্বোচ্চ 15 MB</p>
@@ -78,16 +98,17 @@
 <button type="button" data-tie="none" aria-pressed="false">টাই ছাড়া</button>
 </div>
 
-<details>
+<details id="sliderBox">
 <summary><strong>সূক্ষ্ম ঠিক করুন (স্লাইডার)</strong></summary>
 <label>ছবির Zoom <span id="zoomVal">100%</span></label><input type="range" id="zoom" min="100" max="260" value="100">
 <label>ছবি ডান-বাম <span id="pxVal">0</span></label><input type="range" id="px" min="-100" max="100" value="0">
 <label>ছবি উপর-নিচ <span id="pyVal">0</span></label><input type="range" id="py" min="-100" max="100" value="0">
 <label>কোটের মাপ <span id="sizeVal">100%</span></label><input type="range" id="size" min="40" max="175" value="100">
-<label>কোট উপর-নিচ <span id="yVal">62%</span></label><input type="range" id="y" min="20" max="90" value="62">
+<label>কোট উপর-নিচ <span id="yVal">62%</span></label><input type="range" id="y" min="8" max="95" value="62">
 <label>কোট ডান-বাম <span id="xVal">50%</span></label><input type="range" id="x" min="10" max="90" value="50">
 <label>কাঁধের প্রস্থ <span id="shVal">100%</span></label><input type="range" id="shoulder" min="80" max="125" value="100">
-<label>গলার প্রস্থ <span id="neckVal">100%</span></label><input type="range" id="neck" min="75" max="130" value="100">
+<label>গলার প্রস্থ <span id="neckVal">100%</span></label><input type="range" id="neck" min="55" max="130" value="100">
+<label>কাঁধ তোলা <span id="liftVal">2%</span></label><input type="range" id="lift" min="0" max="10" step="0.5" value="2">
 <label>হেলানো <span id="rotVal">0°</span></label><input type="range" id="rot" min="-12" max="12" step="0.5" value="0">
 <label>আলো মেলানো <span id="lightVal">100%</span></label><input type="range" id="light" min="70" max="130" value="100">
 </details>
@@ -108,9 +129,14 @@
 </p>
 <p class="hint">সামনের স্পষ্ট ছবি ও সোজা কাঁধে সবচেয়ে ভালো ফল আসবে।</p>
 </div>
-<div class="preview"><canvas id="cv" width="413" height="531" aria-label="পাসপোর্ট ছবির প্রিভিউ"></canvas>
+<div class="preview" id="previewBox"><div class="preview-stage">
+<canvas id="cv" width="413" height="531" aria-label="পাসপোর্ট ছবির প্রিভিউ"></canvas>
+<div class="photo-loading" id="photoLoading" hidden role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>ছবি আসছে…</span></div>
+<div class="fit-badge" id="fitBadge" hidden role="status" aria-live="polite"></div>
+</div></div>
+<div class="card sheet-card">
 <h2 style="font-size:1rem">প্রিন্ট শিট প্রিভিউ</h2>
-<canvas id="sheet" width="620" height="877" style="max-width:100%;height:auto;background:#fff" aria-label="A4 প্রিন্ট শিট প্রিভিউ"></canvas></div>
+<canvas id="sheet" width="620" height="877" style="background:#fff" aria-label="A4 প্রিন্ট শিট প্রিভিউ"></canvas></div>
 </div>
 </main>
 <footer><div class="wrap"><nav><a href="index.html">হোম</a><a href="passport.html">পাসপোর্ট ছবি</a><a href="dress.html">কোট-টাই</a><a href="privacy.html">গোপনীয়তা</a></nav>
@@ -126,7 +152,7 @@ var $=function(i){return document.getElementById(i);};
 var MM=300/25.4;
 var orig=null,person=null,imgForPose=null,suitImg=null,baseSuit=null;
 var coatName='navy',tieName='maroon',bgColor='#ffffff';
-var suitCache={},seq=0,landmarkerPromise=null;
+var suitCache={},seq=0,landmarkerPromise=null,animToken=0,badgeTimer=null,cachedLm=null,manualSuit=false;
 var COATS={navy:{h:222,s:0.52},black:{h:222,s:0.06,l:0.55},charcoal:{h:220,s:0.10,l:0.85},grey:{h:220,s:0.08,l:1.55},brown:{h:24,s:0.48,l:1.05},shirt:{h:212,s:0.35,shirt:true},none:{none:true}};
 var TIES={maroon:{h:348,s:0.62},blue:{h:222,s:0.72},black:{h:220,s:0.05,l:0.5},green:{h:145,s:0.55},striped:{h:348,s:0.62,pattern:'striped'},dotted:{h:214,s:0.62,pattern:'dotted'},none:{none:true}};
 function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
@@ -160,7 +186,12 @@ function makeVariant(){
   }
   ctx.putImageData(data,0,0);suitCache[key]=c;suitImg=c;draw();
 }
-function loadBaseSuit(){var i=new Image();i.onload=function(){baseSuit=i;makeVariant();};i.src=window.FCP_SUITS.navy;}
+function loadBaseSuit(){var i=new Image();i.onload=function(){
+  try{var c=document.createElement('canvas');c.width=i.width;c.height=i.height;
+    var ctx=c.getContext('2d');ctx.drawImage(i,0,0);
+    ctx.globalCompositeOperation='destination-in';ctx.filter='blur(2px)';ctx.drawImage(i,0,0);
+    baseSuit=c;}catch(e){baseSuit=i;}
+  makeVariant();};i.src=window.FCP_SUITS.navy;}
 function sizeMm(){var p=$('preset').value.split('x');return{w:Number(p[0]),h:Number(p[1])};}
 function personTransform(W,H){
   var zoom=Number($('zoom').value)/100;
@@ -169,25 +200,36 @@ function personTransform(W,H){
   var ex=Math.max(0,dw-W),ey=Math.max(0,dh-H);
   return{sc:sc,dw:dw,dh:dh,ox:-ex/2+(Number($('px').value)/100)*(ex/2),oy:-ey/2+(Number($('py').value)/100)*(ey/2)};
 }
+var suitOff=null;
 function drawSuit(ctx,W,H){
   if(!suitImg||coatName==='none')return;
   var size=Number($('size').value)/100,cx=W*Number($('x').value)/100,top=H*Number($('y').value)/100;
-  var sw=W*1.55*size,sh=sw*suitImg.height/suitImg.width;
+  var sw=Math.max(30,Math.round(W*1.55*size)),sh=Math.max(30,Math.round(sw*suitImg.height/suitImg.width));
   var neckF=Number($('neck').value)/100,shF=Number($('shoulder').value)/100;
+  var lift=Number($('lift').value)/100*sh;
   var rot=Number($('rot').value)*Math.PI/180;
-  ctx.save();ctx.translate(cx,top+sh*0.18);ctx.rotate(rot);ctx.translate(-cx,-(top+sh*0.18));
-  ctx.save();ctx.globalAlpha=0.25;ctx.filter='blur(8px) brightness(0)';
-  ctx.drawImage(suitImg,cx-sw/2,top+10,sw,sh);ctx.restore();
-  var grad=ctx.createRadialGradient(cx,top+sh*0.10,8,cx,top+sh*0.10,sw*0.30);
-  grad.addColorStop(0,'rgba(0,0,0,0.30)');grad.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=grad;ctx.fillRect(cx-sw*0.32,top-sh*0.04,sw*0.64,sh*0.30);
-  ctx.filter='brightness('+$('light').value+'%) contrast(102%) saturate(98%) blur(0.4px)';
-  var strips=70,srcH=suitImg.height/strips;
-  for(var s=0;s<strips;s++){
-    var t=s/(strips-1),f=neckF+(shF-neckF)*Math.min(1,t*2.6),dw=sw*f;
-    ctx.drawImage(suitImg,0,srcH*s,suitImg.width,srcH,cx-dw/2,top+sh*s/strips,dw,sh/strips+1.5);
+  if(!suitOff)suitOff=document.createElement('canvas');
+  if(suitOff.width!==sw||suitOff.height!==sh){suitOff.width=sw;suitOff.height=sh;}
+  var octx=suitOff.getContext('2d');
+  octx.clearRect(0,0,sw,sh);
+  octx.filter='brightness('+$('light').value+'%) contrast(102%) saturate(98%)';
+  var strips=56,srcH=suitImg.height/strips;
+  for(var s2=0;s2<strips;s2++){
+    var t=s2/(strips-1),f=neckF+(shF-neckF)*Math.min(1,t*2.6),dw=sw*f;
+    octx.drawImage(suitImg,0,srcH*s2,suitImg.width,srcH,(sw-dw)/2,sh*s2/strips,dw,sh/strips+1.5);
   }
-  ctx.filter='none';ctx.restore();
+  octx.filter='none';
+  ctx.save();ctx.translate(cx,top+sh*0.18);ctx.rotate(rot);ctx.translate(-cx,-(top+sh*0.18));
+  ctx.save();ctx.globalAlpha=0.16;ctx.filter='blur(6px) brightness(0)';
+  ctx.drawImage(suitOff,cx-sw/2,top+7,sw,sh);ctx.restore();
+  var cols=96,colW=sw/cols;
+  for(var i2=0;i2<cols;i2++){
+    var u=Math.abs((i2+0.5)/cols*2-1);
+    var lx=Math.max(0,Math.min(1,(u-0.25)/0.6));
+    var shift=-lift*lx*lx*(3-2*lx);
+    ctx.drawImage(suitOff,i2*colW,0,colW+1,sh,cx-sw/2+i2*colW,top+shift,colW+1,sh);
+  }
+  ctx.restore();
 }
 function renderSingle(){
   var mm=sizeMm(),pw=Math.round(mm.w*MM),ph=Math.round(mm.h*MM);
@@ -219,20 +261,45 @@ function drawSheet(single){
   }
   return{canvas:sheet,fits:true};
 }
-function draw(){
-  var single=renderSingle(),cv=$('cv');
-  cv.width=single.pw;cv.height=single.ph;
-  cv.getContext('2d').drawImage(single.canvas,0,0);
-  var sheet=drawSheet(single),sc=$('sheet'),sctx=sc.getContext('2d');
+var sheetTimer=null,drawQueued=false,lastSingle=null;
+function drawSheetPreview(){
+  if(!lastSingle)return;
+  var sheet=drawSheet(lastSingle),sc=$('sheet'),sctx=sc.getContext('2d');
   sctx.fillStyle='#fff';sctx.fillRect(0,0,sc.width,sc.height);
   sctx.drawImage(sheet.canvas,0,0,sc.width,sc.height);
   var ready=!!person;
-  $('dl').disabled=!ready;$('dlSheet').disabled=!ready||!sheet.fits;$('dlPdf').disabled=!ready||!sheet.fits;
+  $('dlSheet').disabled=!ready||!sheet.fits;$('dlPdf').disabled=!ready||!sheet.fits;
+}
+function draw(){
+  var single=renderSingle(),cv=$('cv');
+  lastSingle=single;
+  if(cv.width!==single.pw||cv.height!==single.ph){cv.width=single.pw;cv.height=single.ph;}
+  cv.getContext('2d').drawImage(single.canvas,0,0);
+  $('dl').disabled=!person;
+  /* The A4 sheet is a big canvas; rebuilding it on every slider tick made
+     sliders feel stuck. Preview updates at once, sheet follows shortly. */
+  if(sheetTimer)clearTimeout(sheetTimer);
+  sheetTimer=setTimeout(drawSheetPreview,280);
   $('zoomVal').textContent=$('zoom').value+'%';$('pxVal').textContent=$('px').value;$('pyVal').textContent=$('py').value;
   $('sizeVal').textContent=Math.round($('size').value)+'%';$('yVal').textContent=Math.round($('y').value)+'%';
   $('xVal').textContent=Math.round($('x').value)+'%';$('shVal').textContent=Math.round($('shoulder').value)+'%';
   $('neckVal').textContent=Math.round($('neck').value)+'%';$('rotVal').textContent=(Math.round($('rot').value*10)/10)+'°';
   $('lightVal').textContent=Math.round($('light').value)+'%';
+  $('liftVal').textContent=(Math.round($('lift').value*10)/10)+'%';
+}
+function scheduleDraw(){if(drawQueued)return;drawQueued=true;
+  requestAnimationFrame(function(){drawQueued=false;draw();});}
+function showBadge(text,sticky){
+  var b=$('fitBadge');
+  if(badgeTimer){clearTimeout(badgeTimer);badgeTimer=null;}
+  if(!text){b.hidden=true;return;}
+  b.textContent=text;b.hidden=false;
+  if(!sticky)badgeTimer=setTimeout(function(){b.hidden=true;},2600);
+}
+function scrollPreviewIntoView(){
+  requestAnimationFrame(function(){
+    $('previewBox').scrollIntoView({behavior:'smooth',block:'start'});
+  });
 }
 function setStatus(m,kind){var s=$('status');s.textContent=m||'';s.className='status'+(kind?' '+kind:'');}
 
@@ -241,21 +308,43 @@ window.FCP_PRO_AUTOFIT=function(lm,iw,ih,W,H,zoom,px,py){
   var sc=Math.max(W/iw,H/ih)*zoom,dw=iw*sc,dh=ih*sc;
   var ex=Math.max(0,dw-W),ey=Math.max(0,dh-H);
   var ox=-ex/2+(px/100)*(ex/2),oy=-ey/2+(py/100)*(ey/2);
-  function pt(i){return{x:lm[i].x*dw+ox,y:lm[i].y*dh+oy};}
-  var nose=pt(0),earL=pt(7),earR=pt(8),shL=pt(11),shR=pt(12);
+  function pt(i){return{x:lm[i].x*dw+ox,y:lm[i].y*dh+oy,
+    v:(lm[i].visibility===undefined?1:lm[i].visibility)};}
+  var nose=pt(0),eyeL=pt(2),eyeR=pt(5),earL=pt(7),earR=pt(8),
+      mouthL=pt(9),mouthR=pt(10),shL=pt(11),shR=pt(12);
+  function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+  var faceW=dist(earL,earR);
+  if(!(faceW>14))faceW=dist(eyeL,eyeR)*1.8;
+  if(!(faceW>14))faceW=Math.max(24,dist(mouthL,mouthR)*2.4);
+  var mouthY=(mouthL.y+mouthR.y)/2;
   var left=shL.x<shR.x?shL:shR,right=shL.x<shR.x?shR:shL;
-  var d=Math.hypot(right.x-left.x,right.y-left.y);
-  var faceW=Math.max(30,Math.hypot(earR.x-earL.x,earR.y-earL.y));
-  var mx=(left.x+right.x)/2;
-  var width=clamp(Math.max(faceW*2.65,Math.min(d*2.15,faceW*2.9)),W*0.6,W*2.2);
-  var top=nose.y+faceW*0.24;
+  var d=dist(left,right);
+  var shouldersOk=left.v>0.35&&right.v>0.35&&d>faceW*1.2&&d<W*1.9;
+  var width,mx,tilt,liftPct=2;
+  if(shouldersOk){
+    width=clamp(d*1.58,faceW*3.1,faceW*4.8);
+    mx=(left.x+right.x)/2*0.6+nose.x*0.4;
+    tilt=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI;
+  }else{
+    width=faceW*4.0;mx=nose.x;
+    tilt=Math.atan2(earR.y-earL.y,earR.x-earL.x)*180/Math.PI;
+  }
+  width=clamp(width,W*0.55,W*2.55);
+  var sh=width*(suitImg?suitImg.height/suitImg.width:910/760);
+  var top=mouthY+faceW*0.10;
+  if(shouldersOk){
+    var shMy=(left.y+right.y)/2;
+    top=clamp(top,shMy-faceW*1.35,shMy-faceW*0.55);
+    liftPct=clamp((top+0.147*sh-(shMy-faceW*0.42))*1.25,0,sh*0.09)/sh*100;
+  }
   return{
     size:clamp(width/(W*1.55)*100,40,175),
     x:clamp(mx/W*100,10,90),
-    y:clamp(top/H*100,20,90),
+    y:clamp(top/H*100,8,92),
     shoulder:100,
-    neck:clamp(faceW*0.84/(0.30*width)*100,75,130),
-    rot:clamp(Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI,-12,12)
+    neck:clamp(3.23*faceW/width*100,62,115),
+    lift:clamp(liftPct,0,10),
+    rot:clamp(tilt*0.6,-6,6)
   };
 };
 function getLandmarker(){
@@ -274,13 +363,21 @@ function getLandmarker(){
   return landmarkerPromise;
 }
 function animateTo(target){
-  var keys=['size','x','y','shoulder','neck','rot'],from={};
+  var keys=['size','x','y','shoulder','neck','lift','rot'],from={};
   keys.forEach(function(k){from[k]=Number($(k).value);});
-  var t0=null;
-  function step(ts){if(!t0)t0=ts;var t=Math.min(1,(ts-t0)/650),e=1-Math.pow(1-t,3);
+  var token=++animToken,t0=null;
+  function step(ts){if(token!==animToken)return;
+    if(!t0)t0=ts;var t=Math.min(1,(ts-t0)/550),e=1-Math.pow(1-t,3);
     keys.forEach(function(k){$(k).value=from[k]+(target[k]-from[k])*e;});draw();
     if(t<1)requestAnimationFrame(step);}
   requestAnimationFrame(step);
+}
+function applyCachedFit(){
+  if(!cachedLm||manualSuit||!orig)return;
+  var mm=sizeMm(),pw=Math.round(mm.w*MM),ph=Math.round(mm.h*MM);
+  var target=window.FCP_PRO_AUTOFIT(cachedLm,orig.width,orig.height,pw,ph,
+    Number($('zoom').value)/100,Number($('px').value),Number($('py').value));
+  ['size','x','y','shoulder','neck','lift','rot'].forEach(function(k){$(k).value=target[k];});
 }
 function autoFit(mySeq){
   if(!imgForPose)return Promise.resolve(false);
@@ -293,8 +390,9 @@ function autoFit(mySeq){
     var result=lmkr.detect(c);
     if(mySeq!==seq)return false;
     var lm=result&&result.landmarks&&result.landmarks[0];
-    var ok=lm&&lm[11]&&lm[12]&&lm[0]&&(lm[11].visibility===undefined||lm[11].visibility>0.4)&&(lm[12].visibility===undefined||lm[12].visibility>0.4);
+    var ok=lm&&lm[0]&&lm[9]&&lm[10]&&((lm[7]&&lm[8])||(lm[2]&&lm[5]));
     if(!ok)throw new Error('no landmarks');
+    cachedLm=lm;
     var mm=sizeMm(),pw=Math.round(mm.w*MM),ph=Math.round(mm.h*MM);
     animateTo(window.FCP_PRO_AUTOFIT(lm,orig.width,orig.height,pw,ph,Number($('zoom').value)/100,Number($('px').value),Number($('py').value)));
     return true;
@@ -303,7 +401,9 @@ function autoFit(mySeq){
 function oneClick(){
   if(!orig)return;
   var mySeq=seq;
+  manualSuit=false;
   setStatus('ছবি তৈরি হচ্ছে…');
+  showBadge('ছবি তৈরি হচ্ছে…',true);
   $('retry').classList.add('hidden');
   var bgDone=FCP.removeBackground(orig,{token:mySeq,isStale:function(t){return t!==seq;}})
     .then(function(res){
@@ -314,25 +414,42 @@ function oneClick(){
   var fitDone=autoFit(mySeq);
   Promise.all([bgDone,fitDone]).then(function(r){
     if(mySeq!==seq)return;
-    draw();
-    if(r[0]==='ok'&&r[1])setStatus('হয়ে গেছে ✓ ব্যাকগ্রাউন্ড, কোট-টাই আর পাসপোর্ট মাপ তৈরি। এখন ডাউনলোড করুন।');
-    else if(r[0]==='ok')setStatus('ব্যাকগ্রাউন্ড হয়ে গেছে ✓ কোট স্লাইডার দিয়ে একটু ঠিক করে নিন।','warn');
-    else{$('retry').classList.remove('hidden');setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো যায়নি, আসল ছবি দিয়েই ডাউনলোড করা যাবে।','warn');}
+    draw();drawSheetPreview();
+    if(r[0]==='ok'&&r[1]){setStatus('হয়ে গেছে ✓ ব্যাকগ্রাউন্ড, কোট-টাই আর পাসপোর্ট মাপ তৈরি। এখন ডাউনলোড করুন।');showBadge('হয়ে গেছে ✓');}
+    else if(r[0]==='ok'){setStatus('ব্যাকগ্রাউন্ড হয়ে গেছে ✓ কোট স্লাইডার দিয়ে একটু ঠিক করে নিন।','warn');showBadge('স্লাইডার দিয়ে মাপ ঠিক করুন');}
+    else{$('retry').classList.remove('hidden');setStatus('ছবি যোগ হয়েছে ✓ ব্যাকগ্রাউন্ড সরানো যায়নি, আসল ছবি দিয়েই ডাউনলোড করা যাবে।','warn');showBadge('ছবি যোগ হয়েছে ✓');}
   });
 }
 function process(file){
   var mySeq=++seq;
+  cachedLm=null;manualSuit=false;
+  document.body.classList.add('has-photo');
+  $('photoLoading').hidden=false;
+  showBadge('');
+  $('sliderBox').open=true;
+  scrollPreviewIntoView();
   FCP.loadPhotoCanvas(file).then(function(loaded){
     if(mySeq!==seq)return;
     orig=loaded.canvas;person=loaded.canvas; /* photo first */
     imgForPose=loaded.canvas;
     $('oneclick').disabled=false;
     draw();
-    oneClick();
-  }).catch(function(e){setStatus((e&&e.message)||'ছবিটি পড়া যায়নি। অন্য ছবি দিন।','error');});
+    requestAnimationFrame(function(){
+      if(mySeq!==seq)return;
+      $('photoLoading').hidden=true;
+      scrollPreviewIntoView();
+      oneClick();
+    });
+  }).catch(function(e){
+    if(mySeq!==seq)return;
+    $('photoLoading').hidden=true;
+    if(!orig)document.body.classList.remove('has-photo');
+    setStatus((e&&e.message)||'ছবিটি পড়া যায়নি। অন্য ছবি দিন।','error');
+    showBadge('ছবিটি পড়া যায়নি। অন্য ছবি দিন।');
+  });
 }
 function handleFile(file){
-  try{FCP.validateImageFile(file);}catch(e){setStatus(e.message,'error');return;}
+  try{FCP.validateImageFile(file);}catch(e){setStatus(e.message,'error');showBadge(e.message);return;}
   process(file);
 }
 var dropzone=$('dropzone'),fileInput=$('file');
@@ -352,9 +469,11 @@ function pickRow(id,attr,set){
 pickRow('bgs','data-bg',function(v){bgColor=v;draw();});
 pickRow('coats','data-coat',function(v){coatName=v;makeVariant();});
 pickRow('ties','data-tie',function(v){tieName=v;makeVariant();});
-['zoom','px','py','size','y','x','shoulder','neck','rot','light'].forEach(function(k){$(k).addEventListener('input',draw);});
-$('preset').addEventListener('change',draw);
-$('copies').addEventListener('change',draw);
+['zoom','px','py'].forEach(function(k){$(k).addEventListener('input',function(){applyCachedFit();scheduleDraw();});});
+['size','y','x','shoulder','neck','lift','rot','light'].forEach(function(k){
+  $(k).addEventListener('input',function(){animToken++;manualSuit=true;scheduleDraw();});});
+$('preset').addEventListener('change',function(){applyCachedFit();draw();drawSheetPreview();});
+$('copies').addEventListener('change',function(){draw();drawSheetPreview();});
 (function(){
   var cv=$('cv'),drag=null;
   cv.addEventListener('pointerdown',function(e){if(!person)return;drag={px:e.clientX,py:e.clientY,x:Number($('px').value),y:Number($('py').value)};cv.setPointerCapture(e.pointerId);});
@@ -362,7 +481,7 @@ $('copies').addEventListener('change',draw);
     if(!drag)return;var r=cv.getBoundingClientRect();
     $('px').value=clamp(drag.x+(e.clientX-drag.px)/r.width*160,-100,100);
     $('py').value=clamp(drag.y+(e.clientY-drag.py)/r.height*160,-100,100);
-    draw();
+    applyCachedFit();scheduleDraw();
   });
   ['pointerup','pointercancel'].forEach(function(ev){cv.addEventListener(ev,function(){drag=null;});});
 })();
@@ -387,7 +506,7 @@ $('dlPdf').addEventListener('click',function(){
   }).catch(function(e){setStatus(e.message,'error');});
 });
 loadBaseSuit();
-draw();
+draw();drawSheetPreview();
 </script>
 <script src="pwa.js" defer></script>
 </body>
